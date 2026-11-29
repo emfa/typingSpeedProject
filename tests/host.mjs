@@ -40,8 +40,13 @@ export async function run(base) {
     // Copy message
     await p.locator(`tr[data-code="${vikram.code}"] [data-act=msg]`).click();
     const msg = await p.evaluate(() => navigator.clipboard.readText());
-    t.ok(msg.startsWith('Hi Vikram, Kaif here. I am getting married on 26 December') && msg.endsWith('/' + vikram.code), 'Copy message gives the ready-made message with their link', msg);
+    // The owner's wording, word for word; links use the console's origin, which is the real domain even locally.
+    const expected = (first, code) => `Hi ${first}! 😊\n\nI’m happy to share some special news — I’m getting married! 💍\n\nIt would mean a lot to have you join me on this special occasion. Would love to have you there to celebrate and bless us\n\nI made you an invitation that is yours alone\n\n🔗 ${s.origin}/${code}\n\nHope to see you there!`;
+    t.ok(msg === expected('Vikram', vikram.code), 'Copy message gives the new wording with their link', msg);
     t.ok(await p.getByRole('button', { name: 'Copied Vikram', exact: true }).count() === 1, 'the button shows “Copied”, and its name still says whose row it is in');
+    await p.locator(`tr[data-code="${ayesha.code}"] [data-act=msg]`).click();
+    const msgJ = await p.evaluate(() => navigator.clipboard.readText());
+    t.ok(msgJ === expected('Ayesha', ayesha.code) && msgJ.includes(`\n\n🔗 ${s.origin}/${ayesha.code}\n\n`), 'a Jabeen guest gets the same message, with their own link alone on the 🔗 line', msgJ);
 
     // Screen readers: the guest's name heads the row, and each row button says whose row it is in
     t.ok(await p.locator(`tr[data-code="${vikram.code}"] > th[scope=row]:first-child`).count() === 1, 'each guest’s name is the header of their row');

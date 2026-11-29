@@ -111,14 +111,14 @@
     return '<span class="nw">' + Q.esc(d.toLocaleDateString([], { day: 'numeric', month: 'short' })) + ',</span> <span class="nw">' + Q.esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '</span>';
   };
   var link = function (g) { return data.origin + '/' + g.code; };
-  function dayText() {
-    var e = data.event; if (!e.date) return 'the day';
-    var p = e.date.split('-'), months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    return +p[2] + ' ' + months[+p[1] - 1];
-  }
+  // The WhatsApp message, in the owner's words; the same for Kaif's and Jabeen's guests. WhatsApp previews the link on the 🔗 line.
   function message(g) {
-    return 'Hi ' + Q.first(g.name) + ', ' + SENDERS[g.from] + ' here. I am getting married on ' + dayText() +
-      ', and I made you an invitation that is yours alone. Open it here: ' + link(g);
+    return 'Hi ' + Q.first(g.name) + '! 😊\n\n' +
+      'I’m happy to share some special news — I’m getting married! 💍\n\n' +
+      'It would mean a lot to have you join me on this special occasion. Would love to have you there to celebrate and bless us\n\n' +
+      'I made you an invitation that is yours alone\n\n' +
+      '🔗 ' + link(g) + '\n\n' +
+      'Hope to see you there!';
   }
   function replyCells(r) {
     if (!r) return '<td><span class="q-quiet">no reply yet</span></td><td class="q-num"><span class="q-quiet">–</span></td><td><span class="q-quiet">–</span></td><td><span class="q-quiet">–</span></td>';
