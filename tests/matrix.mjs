@@ -36,8 +36,10 @@ export async function run(base, { engine = 'chromium' } = {}) {
   const tag = engine.slice(0, 3);
   const { added } = (await api.post('/api/host/guests', { entries: [
     { name: `Arjun ${tag}`, from: 'k' }, { name: `Sneha ${tag}`, from: 'j' },
-    { name: `Venkata Subramaniam ${tag}`, from: 'k' }, { name: `Fatima Khan ${tag}`, from: 'j' }] })).data;
-  const [fresh, replied, longName] = added;
+    { name: `Venkata Subramaniam ${tag}`, from: 'k' }, { name: `Fatima Khan ${tag}`, from: 'j' },
+    { name: `Sameer Friend ${tag}`, from: 'k', profile: 'friends' }, { name: `Zoya Friend ${tag}`, from: 'j', profile: 'friends' }] })).data;
+  const [fresh, replied, longName, , friendFresh, friendReplied] = added;
+  await api.put('/api/rsvp/' + friendReplied.code, { coming: 'yes', seats: 3, veg: 1, message: 'Saving room for seconds' });
   await api.patch('/api/host/guests/' + fresh.code, { note: 'You reviewed my worst pull requests without judgment.' });
   await api.patch('/api/host/guests/' + longName.code, { note: 'Thank you for every late-night deploy, and for never once saying I told you so.', sent: true });
   await api.put('/api/rsvp/' + replied.code, { coming: 'yes', seats: 3, veg: 1, message: 'Saving room for seconds' });
@@ -101,6 +103,17 @@ export async function run(base, { engine = 'chromium' } = {}) {
         t.ok(rec.whole && rec.fits && rec.text.includes('--seats 3 --veg 1 --nonveg 2'), `${at} replied: the saved reply's flags never break across lines`, rec);
         t.ok(await page.evaluate(noSideScroll), `${at} replied: no sideways scroll`);
         await shot('replied');
+
+        /* 2b. The Friends invite, fresh and replied: no terminal, plain words */
+        await page.goto(base + '/' + friendFresh.code);
+        await page.waitForFunction(() => /^Hey .+,$/.test(document.getElementById('greet').textContent) && document.getElementById('greet').textContent !== 'Hey there,');
+        t.ok(await page.locator('.q-term').count() === 0 && await page.evaluate(noSideScroll), `${at} friends: no terminal, no sideways scroll`);
+        await shot('friends');
+        await page.goto(base + '/' + friendReplied.code);
+        await page.waitForSelector('#done:not([hidden])');
+        const frec = await page.evaluate(() => { const r = document.getElementById('receipt'); return { text: r.textContent, spans: r.querySelectorAll('.nw').length }; });
+        t.ok(frec.text === 'Your reply: coming, 3 seats (1 veg, 2 non-veg).' && !frec.spans && await page.evaluate(noSideScroll), `${at} friends replied: the reply in plain words, no sideways scroll`, frec);
+        await shot('friends-replied');
 
         /* 3. Invite not found */
         const res = await page.goto(base + '/k-nobody-zzzzzz');

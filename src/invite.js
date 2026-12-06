@@ -12,6 +12,8 @@
   if (!D || !D.code) return;
   var EVENT = D.event || {}, MAX_SEATS = D.maxSeats || 4, HOST = D.host || location.host;
   var SENDERS = Q.senders;
+  // The Friends invite (the server sends it without the terminal): plain words, no command lines.
+  var PLAIN = !!D.plain;
 
   /* ---------- dates ---------- */
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -77,7 +79,7 @@
   /* ---------- the guest ---------- */
   var guest = {
     name: D.name, first: Q.first(D.name), from: D.from, sender: SENDERS[D.from], other: SENDERS[D.from === 'k' ? 'j' : 'k'],
-    code: D.code, sha: Q.sha(D.name), quip: Q.lineFor(D.name, D.from, D.line), note: D.note || '', jaali: Q.jaaliParams(D.name),
+    code: D.code, sha: Q.sha(D.name), quip: Q.lineFor(D.name, D.from, D.line, PLAIN ? 'friends' : 'work'), note: D.note || '', jaali: Q.jaaliParams(D.name),
     user: Q.first(D.name).toLowerCase().replace(/[^a-z0-9]/g, '') || 'guest'
   };
   // The invitation paragraph is written into the page by the server (Work or plain), so the script never carries it.
@@ -92,8 +94,8 @@
     $('sign').textContent = '— ' + g.sender;
     $('ps').textContent = 'P.S. ' + g.quip;
     $('ask').textContent = 'Will you be there, ' + g.first + '?';
-    $('host').textContent = g.user + '@' + HOST;
-    $('foot').textContent = 'Invite ' + g.sha + '. The lattice on your card is drawn from your name: tiling ' + g.jaali.label + ', contact angle ' + g.jaali.theta.toFixed(1) + '°. Nobody else has this one.';
+    if (!PLAIN) $('host').textContent = g.user + '@' + HOST;
+    $('foot').textContent = PLAIN ? 'The lattice on your card is drawn from your name. Nobody else has this one.' : 'Invite ' + g.sha + '. The lattice on your card is drawn from your name: tiling ' + g.jaali.label + ', contact angle ' + g.jaali.theta.toFixed(1) + '°. Nobody else has this one.';
     render();
   }
 
@@ -132,6 +134,10 @@
     $('skip').hidden = true;
     shell.hidden = false;
     out.scrollTop = out.scrollHeight;
+    drawCard();
+  }
+  // The lattice draws itself once: when the terminal finishes (Work), or on load (Friends).
+  function drawCard() {
     var card = $('card'); card.classList.remove('draw'); void card.offsetWidth; card.classList.add('draw'); setTimeout(function () { card.classList.remove('draw'); }, 2400);
   }
   function boot(instant) {
@@ -144,7 +150,7 @@
     out.style.minHeight = Math.min(out.scrollHeight - (cs.boxSizing === 'border-box' ? 0 : parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)), parseFloat(cs.maxHeight) || 1e4) + 'px';
     run = Q.type(out, lines, { instant: !!instant, onDone: booted });
   }
-  $('skip').addEventListener('click', function () { boot(true); });
+  if (!PLAIN) $('skip').addEventListener('click', function () { boot(true); });
 
   function describeReply(r) {
     return r.coming === 'yes' ? 'qubool hai, ' + r.seats + (r.seats === 1 ? ' seat' : ' seats') + ' (' + r.veg + ' veg, ' + r.nonveg + ' non-veg)' : 'regrets';
@@ -238,7 +244,7 @@
     clear: function () { out.textContent = ''; }
   };
 
-  shell.addEventListener('submit', function (e) {
+  if (!PLAIN) shell.addEventListener('submit', function (e) {
     e.preventDefault();
     var raw = cmd.value.trim(); cmd.value = '';
     if (!raw) return;
@@ -337,7 +343,7 @@
       var k = b.dataset.step, v = s[k] + (+b.dataset.by);
       b.disabled = k === 'seats' ? (v < 1 || v > MAX_SEATS) : (v < 0 || v > s.seats);
     });
-    $('echo').innerHTML = '<span class="q-p">$</span> rsvp' + (command() || ' <span style="color:var(--term-dim)"># waiting for your answer</span>');
+    if (!PLAIN) $('echo').innerHTML = '<span class="q-p">$</span> rsvp' + (command() || ' <span style="color:var(--term-dim)"># waiting for your answer</span>');
     var btn = $('send');
     btn.disabled = !ok || sending || !D.repliesOpen;
     btn.textContent = sending ? 'Sending…' : saved ? 'Save my new answer' : 'Send RSVP';
@@ -349,12 +355,17 @@
       : 'Saved straight to ' + guest.sender + '’s guest list. You can change it later from this link.';
   }
   function thanksLine() { return EVENT.date ? 'See you on the ' + ordinal(dateParts().d) + ', insha’Allah.' : 'See you there, insha’Allah.'; }
+  // A Friends reply is confirmed in plain words instead of a command line.
+  function plainReceipt(r) {
+    return r.coming === 'yes' ? 'Your reply: coming, ' + r.seats + (r.seats === 1 ? ' seat' : ' seats') + ' (' + r.veg + ' veg, ' + r.nonveg + ' non-veg).' : 'Your reply: can’t make it.';
+  }
   function showDone(quiet) {
     if (!saved) return;
     var yes = saved.coming === 'yes';
     $('form').hidden = true; $('done').hidden = false;
     $('thanks').textContent = yes ? thanksLine() : 'You will be missed. Thank you for telling me.';
-    $('receipt').innerHTML = '<span class="q-p">$</span> rsvp' + command() + ' <span style="color:var(--term-green)"># saved</span>';
+    if (PLAIN) { $('receipt').className = 'q-hint'; $('receipt').textContent = plainReceipt(saved); }
+    else $('receipt').innerHTML = '<span class="q-p">$</span> rsvp' + command() + ' <span style="color:var(--term-green)"># saved</span>';
     $('next').textContent = 'Saved for ' + guest.sender + ' on ' + new Date(saved.updatedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) +
       '. Plans change: you can change your answer from this link until the day.';
     $('edit').hidden = !D.repliesOpen;
@@ -397,9 +408,9 @@
     syncInputs();
     applyGuest();
     if (saved) showDone(true);
-    boot(false);
+    if (PLAIN) drawCard(); else boot(false);
   }
   renderEvent();
   start();
-  try { console.log('%cAssalamu alaikum, curious one.', 'font: 600 16px Georgia, serif; color: #d4a94e', '\nYes, the lattice is drawn from your name: one hash, four tilings, and a construction called polygons in contact.\nIt runs on a Cloudflare Worker with a small SQLite database. Try curl on your link.\nThe menu is not in the source. See you at lunch.'); } catch (e) {}
+  if (!PLAIN) try { console.log('%cAssalamu alaikum, curious one.', 'font: 600 16px Georgia, serif; color: #d4a94e', '\nYes, the lattice is drawn from your name: one hash, four tilings, and a construction called polygons in contact.\nIt runs on a Cloudflare Worker with a small SQLite database. Try curl on your link.\nThe menu is not in the source. See you at lunch.'); } catch (e) {}
 })();

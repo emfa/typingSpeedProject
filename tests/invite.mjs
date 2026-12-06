@@ -124,6 +124,36 @@ export async function run(base) {
     await ctx.close();
     await host.del('/api/host/guests/' + hard.code);   // keeps the console's screenshots as they were
 
+    /* 5c. The Friends invite: no terminal, plain words, and the reply form still works */
+    const fr = (await host.post('/api/host/guests', { entries: [{ name: 'Sameer Sample', from: 'k', profile: 'friends' }, { name: 'Zoya Sample', from: 'j', profile: 'friends' }] })).data.added;
+    const [sameer, zoya] = fr;
+    const openPlain = async (path, opts = {}) => {
+      const c = await b.newContext({ viewport: opts.phone ? { width: 390, height: 844 } : { width: 1100, height: 900 }, reducedMotion: 'reduce' });
+      const pg = await c.newPage();
+      pg.on('pageerror', (e) => errors.push(path + ': ' + e.message));
+      await pg.goto(base + path);
+      await pg.waitForFunction(() => { const g = document.getElementById('greet').textContent; return /^Hey .+,$/.test(g) && g !== 'Hey there,' && (!document.getElementById('form').hidden || !document.getElementById('done').hidden); }, null, { timeout: 10000 });
+      return { p: pg, ctx: c };
+    };
+    const nine = (pg) => pg.evaluate(() => [0, 1, 3, 4, 5, 6, 7, 8, 9].map((i) => Qubool.lines.j[i]));
+    ({ p, ctx } = await openPlain('/' + sameer.code, { phone: true }));
+    t.ok(await p.locator('.q-term, #out, #echo').count() === 0, 'a Friends page has no terminal and no command line');
+    t.ok((await p.locator('#greet').innerText()) === 'Hey Sameer,' && (await p.locator('#invite-text').innerText()).startsWith('I am getting married.'), 'Friends: greeting and plain paragraph');
+    t.ok((await nine(p)).includes((await p.locator('#ps').innerText()).slice(5)) && (await p.locator('#foot').innerText()) === 'The lattice on your card is drawn from your name. Nobody else has this one.', 'Friends: an allowed P.S. and the plain footer', [await p.locator('#ps').innerText(), await p.locator('#foot').innerText()]);
+    await p.locator('label:has(#coming-yes)').click(); await p.click('#seats-more'); await p.click('#veg-more');
+    await p.click('#send'); await p.waitForSelector('#done:not([hidden])');
+    const plainSaved = 'Your reply: coming, 2 seats (1 veg, 1 non-veg).';
+    t.ok((await p.locator('#receipt').innerText()) === plainSaved, 'a Friends reply is confirmed in plain words', await p.locator('#receipt').innerText());
+    await p.reload(); await p.waitForSelector('#done:not([hidden])');
+    t.ok((await p.locator('#receipt').innerText()) === plainSaved && await p.locator('.q-term').count() === 0, 'reopening a Friends invite shows the plain reply, still with no terminal', await p.locator('#receipt').innerText());
+    await ctx.close();
+    ({ p, ctx } = await openPlain('/' + zoya.code));
+    t.ok((await p.locator('#sign').innerText()) === '— Jabeen' && (await p.locator('#invite-text').innerText()).startsWith('I am getting married.') && (await nine(p)).includes((await p.locator('#ps').innerText()).slice(5)), 'Jabeen’s Friends guest: plain paragraph, signed by Jabeen, an allowed P.S.');
+    await p.locator('label:has(#coming-no)').click(); await p.click('#send'); await p.waitForSelector('#done:not([hidden])');
+    t.ok((await p.locator('#receipt').innerText()) === 'Your reply: can’t make it.', 'Friends regrets are confirmed in plain words', await p.locator('#receipt').innerText());
+    await ctx.close();
+    for (const g of fr) await host.del('/api/host/guests/' + g.code);   // keeps the console's screenshots and counts as they were
+
     /* 6. Only a guest's own link opens an invite */
     const lost = async (path, setup) => {
       const c = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
