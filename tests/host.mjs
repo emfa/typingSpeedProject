@@ -52,6 +52,32 @@ export async function run(base) {
     t.ok(await p.locator(`tr[data-code="${vikram.code}"] > th[scope=row]:first-child`).count() === 1, 'each guest’s name is the header of their row');
     t.ok(await p.getByRole('button', { name: 'Remove Vikram', exact: true }).count() === 1 && await p.getByRole('button', { name: 'Copy link Vikram', exact: true }).count() === 1, 'row buttons are named with the guest: “Remove Vikram”, “Copy link Vikram”');
 
+    // Invite type: the picker starts on Work, goes back to Work after each add, and a guest's type never changes
+    t.ok(await p.locator('#profile-work').isChecked(), 'the Invite picker starts on Work');
+    t.ok((await p.locator('thead th').allInnerTexts()).join('|').toUpperCase().includes('SENT|INVITE|OPENED'), 'the Invite column follows Sent');
+    await p.check('#profile-friends');
+    await p.fill('#names', 'Friend Sample');
+    await p.click('#add-btn');
+    await p.waitForFunction(() => /Friend Sample added/.test(document.getElementById('add-hint').textContent));
+    t.ok(await p.locator('#profile-work').isChecked(), 'after adding, the picker is back on Work, so the next batch is never Friends by accident');
+    await p.fill('#names', JSON.stringify([{ name: 'Mix One', from: 'k', profile: 'friends' }, { name: 'Mix Two', from: 'k' }]));
+    await p.click('#add-btn');
+    await p.waitForFunction(() => /2 guests added/.test(document.getElementById('add-hint').textContent));
+    s = (await api.get('/api/host/state')).data;
+    const typeOf = (name) => s.guests.find((g) => g.name === name)?.profile;
+    t.ok(typeOf('Friend Sample') === 'friends' && typeOf('Mix One') === 'friends' && typeOf('Mix Two') === 'work', 'a pasted list keeps each entry’s type; others take the picker’s', [typeOf('Friend Sample'), typeOf('Mix One'), typeOf('Mix Two')]);
+    const friendCode = s.guests.find((g) => g.name === 'Friend Sample').code;
+    await p.waitForSelector(`tr[data-code="${friendCode}"]`);
+    const tagOf = async (code) => (await p.locator(`tr[data-code="${code}"] td:nth-child(4)`).innerText()).trim().toUpperCase();
+    t.ok(await tagOf(friendCode) === 'FRIENDS' && await tagOf(vikram.code) === 'WORK', 'each row shows its invite type', [await tagOf(friendCode), await tagOf(vikram.code)]);
+    const cells = await p.evaluate(() => { const head = document.querySelectorAll('thead th').length; return { head, rows: [...document.querySelectorAll('#rows tr[data-code]')].map((r) => r.children.length) }; });
+    t.ok(cells.rows.every((n) => n === cells.head), 'every guest row has one cell under each heading', cells);
+    await p.locator(`tr[data-code="${friendCode}"] [data-act=note]`).click();
+    t.ok(await p.evaluate(() => document.querySelector('#rows tr.note-row td').colSpan) === cells.head, 'the note editor spans the whole table');
+    await p.click('[data-act=note-cancel]');
+    t.ok(await p.locator('tr[data-code] [data-act*=profile], tr[data-code] select, tr[data-code] input[type=radio]').count() === 0, 'no control changes a guest’s type');
+    for (const n of ['Mix One', 'Mix Two']) await api.del('/api/host/guests/' + s.guests.find((g) => g.name === n).code);   // Friend Sample stays for the screenshot, on purpose
+
     // Note
     await p.locator(`tr[data-code="${vikram.code}"] [data-act=note]`).click();
     await p.fill('#note-input', 'Thank you for every late-night deploy.');
@@ -92,6 +118,7 @@ export async function run(base) {
     t.ok(csv.includes('name,invited_by,answer') && csv.includes('Vikram,Kaif,yes,2,1,1'), 'Export CSV downloads the replies', csv.slice(0, 200));
 
     await p.screenshot({ path: OUT + '/host-desktop-dark.png', fullPage: true });
+    await api.del('/api/host/guests/' + friendCode);   // shown once in the screenshot; gone for the suites that follow
 
     // Remove takes two presses; from the keyboard, the second press is right where the first one was
     await p.focus(`tr[data-code="${imran.code}"] [data-act=remove]`); await p.keyboard.press('Enter');

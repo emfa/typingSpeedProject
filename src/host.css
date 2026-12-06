@@ -51,6 +51,10 @@ body { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
 .q-table td, .q-table tbody th { white-space: normal; }
 .q-table td, .q-table th { padding-inline: var(--space-2); }
 .q-table .url, .q-table .q-tag, .q-table .sent, .q-table .q-btn { white-space: nowrap; }
+/* Room for the Invite column at 1280: the Sent column is the tick alone at every width (its label names the guest),
+   and the Invite cell's sides are tight. Both copy buttons stay side by side, even beside a long one-word name. */
+.q-table .sent .q-quiet { display: none; }
+.q-table tr > :nth-child(4) { padding-inline: var(--space-1); }
 .q-table .who { min-width: 160px; }
 /* One very long name never widens the pinned column over the rest: past 12rem it ends in an ellipsis. */
 .q-table .n { max-width: 12rem; overflow-x: clip; text-overflow: ellipsis; }
@@ -73,7 +77,6 @@ body { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
   .q-table .url { max-width: 7.25rem; margin-bottom: var(--space-1); }
   .q-table .acts { gap: var(--space-1); }
   .q-table .sent { min-width: 44px; justify-content: center; }
-  .q-table .sent .q-quiet { display: none; }
 }
 /* Phones: the sent tick is 44px tall to tap, like the buttons beside it. */
 @media (max-width: 820px), (pointer: coarse) { .sent { min-height: 44px; } }

@@ -42,6 +42,13 @@
           <label><input type="radio" name="from" id="from-j" value="j"><span>Jabeen</span></label>
         </div>
       </fieldset>
+      <fieldset class="q-field">
+        <legend class="q-label">Invite</legend>
+        <div class="q-seg">
+          <label><input type="radio" name="profile" id="profile-work" value="work" checked><span>Work</span></label>
+          <label><input type="radio" name="profile" id="profile-friends" value="friends"><span>Friends</span></label>
+        </div>
+      </fieldset>
       <button class="q-btn" id="add-btn" type="submit">Add</button>
       <p class="q-hint wide" id="add-hint" aria-live="polite"></p>
     </form>
@@ -59,7 +66,7 @@
       </div>
       <div class="q-table-wrap">
         <table class="q-table">
-          <thead><tr><th>Guest</th><th>Their link</th><th>Sent</th><th>Opened</th><th>Reply</th><th class="q-num">Seats</th><th>Plates</th><th>Their line</th><th>Your note</th><th><span class="sr">Remove</span></th></tr></thead>
+          <thead><tr><th>Guest</th><th>Their link</th><th>Sent</th><th>Invite</th><th>Opened</th><th>Reply</th><th class="q-num">Seats</th><th>Plates</th><th>Their line</th><th>Your note</th><th><span class="sr">Remove</span></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>

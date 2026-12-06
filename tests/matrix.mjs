@@ -144,6 +144,10 @@ export async function run(base, { engine = 'chromium' } = {}) {
             const row = `tr[data-code="${fresh.code}"]`, small = [];
             for (const sel of [`${row} [data-act=link]`, `${row} [data-act=msg]`, `${row} label.sent`, `${row} [data-act=note]`, `${row} [data-act=remove]`]) if ((await page.evaluate(tapsAt44, sel)) !== true) small.push(sel);
             t.ok(!small.length, `${at} console: row buttons and the sent tick are 44px tap targets`, small);
+            const pick = [];
+            for (const sel of ['label:has(#profile-work)', 'label:has(#profile-friends)']) if ((await page.evaluate(tapsAt44, sel)) !== true) pick.push(sel);
+            t.ok(!pick.length, `${at} console: the Invite choices are 44px tap targets`, pick);
+            t.ok(await page.evaluate((c) => ['link', 'msg'].every((a) => document.querySelector(`tr[data-code="${c}"] [data-act=${a}]`).getBoundingClientRect().right <= innerWidth), fresh.code), `${at} console: both copy buttons on screen without scrolling the table`);
           }
           await page.evaluate(() => scrollTo(0, 0));
           await shot('console');

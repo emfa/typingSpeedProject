@@ -33,7 +33,7 @@
   var MESSAGES = {
     offline: 'Could not reach the server. Check your connection.',
     duplicate: 'already on the list', not_a_name: 'not a name', no_sender: 'no sender',
-    note_too_long: 'Notes are 280 characters at most.', bad_time: 'Times look like 12:30.', bad_date: 'Pick a date.',
+    note_too_long: 'Notes are 280 characters at most.', bad_profile: 'unknown invite type', bad_time: 'Times look like 12:30.', bad_date: 'Pick a date.',
     bad_map_link: 'The map link must start with https://', venue_too_long: 'The venue name is 120 characters at most.',
     too_long: 'longer than 60 characters', no_names: 'Type at least one name.',
     too_many: 'That is more than 300 names. Add them in smaller batches.', too_large: 'That is too much at once. Add the names in smaller batches.',
@@ -156,6 +156,7 @@
         '<th scope="row"><span class="who"><span class="q-seal q-seal-small">' + seal(g.name) + '</span><span><span class="n" id="n-' + id + '"></span><span class="q-quiet small">' + SENDERS[g.from] + '</span></span></span></th>' +
         '<td><span class="url"><span>/' + Q.esc(g.code.slice(0, cut)) + '</span><b>' + Q.esc(g.code.slice(cut)) + '</b></span><span class="acts"><button class="q-btn q-btn-small" type="button" data-act="link"' + named('link') + '>Copy link</button><button class="q-btn q-btn-small" type="button" data-act="msg"' + named('msg') + '>Copy message</button></span></td>' +
         '<td><label class="sent"><input type="checkbox" data-act="sent"' + (g.sentAt ? ' checked' : '') + '><span class="q-quiet">' + (g.sentAt ? 'sent' : 'not yet') + '</span></label></td>' +
+        '<td><span class="q-tag' + (g.profile === 'friends' ? ' q-tag-on">Friends' : '">Work') + '</span></td>' +
         '<td>' + (g.opens ? when(g.lastOpenedAt) + (g.opens > 1 ? '<div class="q-quiet small">' + g.opens + ' visits</div>' : '') : '<span class="q-quiet">not yet</span>') + '</td>' +
         replyCells(g.rsvp) +
         '<td class="note"><span class="note-text"></span><button class="q-btn q-btn-small" type="button" data-act="note"' + named('note') + '>' + (g.note ? 'Edit' : 'Add note') + '</button></td>' +
@@ -177,7 +178,7 @@
   }
   function noteEditor(g) {
     var tr = document.createElement('tr'); tr.className = 'note-row';
-    tr.innerHTML = '<td colspan="10"><div class="note-edit"><label class="q-label" for="note-input">A line from ' + SENDERS[g.from] + ' to ' + Q.esc(Q.first(g.name)) + ', shown only on their card</label>' +
+    tr.innerHTML = '<td colspan="11"><div class="note-edit"><label class="q-label" for="note-input">A line from ' + SENDERS[g.from] + ' to ' + Q.esc(Q.first(g.name)) + ', shown only on their card</label>' +
       '<textarea class="q-input area" id="note-input" maxlength="280" rows="2"></textarea>' +
       '<div class="acts"><button class="q-btn q-btn-small" type="button" data-act="note-save">Save note</button><button class="q-btn q-btn-small" type="button" data-act="note-cancel">Cancel</button><span class="q-hint" id="note-hint" aria-live="polite"></span></div></div></td>';
     tr.querySelector('textarea').value = g.note;
@@ -226,22 +227,24 @@
   });
   document.querySelector('.filters').addEventListener('change', function (e) { show = e.target.value; render(); });
   // One name per line, or the JSON exported from the old console: [{ "name": "…", "from": "k", "line": 2 }, …]
-  function parseNames(text, from) {
+  // A JSON entry may name its own invite type; otherwise the picker's applies.
+  function parseNames(text, from, profile) {
     var t = text.trim();
     if (/^[\[{]/.test(t)) {
       var j = JSON.parse(t), list = Array.isArray(j) ? j : j.guests;
-      return list.map(function (g) { return { name: g.name, from: g.from || from, line: typeof g.line === 'number' ? g.line : undefined }; });
+      return list.map(function (g) { return { name: g.name, from: g.from || from, line: typeof g.line === 'number' ? g.line : undefined, profile: g.profile || profile }; });
     }
-    return t.split(/\r?\n/).map(function (n) { return n.trim(); }).filter(Boolean).map(function (n) { return { name: n, from: from }; });
+    return t.split(/\r?\n/).map(function (n) { return n.trim(); }).filter(Boolean).map(function (n) { return { name: n, from: from, profile: profile }; });
   }
   $('add').addEventListener('submit', function (e) {
     e.preventDefault();
-    var hint = $('add-hint'), from = $('from-j').checked ? 'j' : 'k', entries;
-    try { entries = parseNames($('names').value, from); } catch (err) { hint.textContent = 'That looks like JSON but could not be read.'; return; }
+    var hint = $('add-hint'), from = $('from-j').checked ? 'j' : 'k', profile = $('profile-friends').checked ? 'friends' : 'work', entries;
+    try { entries = parseNames($('names').value, from, profile); } catch (err) { hint.textContent = 'That looks like JSON but could not be read.'; return; }
     if (!entries.length) { hint.textContent = 'Type at least one name.'; return; }
     $('add-btn').disabled = true;
     api('POST', '/api/host/guests', { entries: entries }).then(function (r) {
       $('names').value = '';
+      $('profile-work').checked = true;   // back to Work after each add: a batch is Friends only when picked on purpose
       var parts = [];
       if (r.added.length) parts.push(r.added.length === 1 ? r.added[0].name + ' added. Their link is at the bottom of the list.' : r.added.length + ' guests added.');
       if (r.skipped.length) parts.push('Skipped: ' + r.skipped.map(function (s) { return s.name + ' (' + (MESSAGES[s.reason] || s.reason) + ')'; }).join(', ') + '.' + (r.skipped.some(function (s) { return s.reason === 'duplicate'; }) ? ' For two people with the same name, add a surname or initial.' : ''));
