@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { startServer, ROOT } from './server.mjs';
 import * as golden from './golden.mjs';
+import * as pools from './pools.mjs';
 import * as invite from './invite.mjs';
 import * as host from './host.mjs';
 import * as matrix from './matrix.mjs';
@@ -33,7 +34,7 @@ if (engines) {
   // The API suite runs last: it ends by locking out sign-in from this address.
   await onServer({}, async (base) => {
     let n = 0;
-    for (const run of [golden.run, invite.run, host.run, (b) => matrix.run(b, { engine: 'chromium' }), api.run]) n += await run(base);
+    for (const run of [golden.run, pools.run, invite.run, host.run, (b) => matrix.run(b, { engine: 'chromium' }), api.run]) n += await run(base);
     return n;
   });
   // Sessions need a short idle limit, so they get a Worker of their own.

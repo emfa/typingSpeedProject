@@ -196,21 +196,34 @@
   // number keeps the pick it had then, so a card that was already sent never changes.
   var FIRST_LINES = { k: 8, j: 4 };
 
+  // Which lines a guest can get. Work: the sender's own set, whole. Friends (non-work guests): Jabeen's warm
+  // lines minus line 2 ("The agenda has one item…", a meeting joke). Lines appended to LINES.j join Friends too.
+  var FRIENDS_SKIP = [2];
+  function linePool(from, profile) {
+    var key = profile === 'friends' ? 'j' : (LINES[from] ? from : 'k');
+    var allowed = LINES[key].map(function (_, i) { return i; }).filter(function (i) { return profile !== 'friends' || FRIENDS_SKIP.indexOf(i) < 0; });
+    return { id: profile === 'friends' ? 'friends' : key, key: key, allowed: allowed };
+  }
+
   // A guest's one-liner. With a line number (assigned by the host console so lines
   // spread evenly) it is that line; without one, the original pick from the name's hash.
-  function lineFor(name, from, line) {
+  function lineFor(name, from, line, profile) {
+    if (profile === 'friends') {
+      var fp = linePool(from, profile);
+      return LINES.j[fp.allowed.indexOf(line) >= 0 ? line : fp.allowed[hash(name) % fp.allowed.length]];
+    }
     var pool = LINES[from] || LINES.k;
     if (typeof line === 'number' && line >= 0 && line < pool.length) return pool[line];
     return pool[legacyLine(name, from)];
   }
   // The line a link without a line number shows.
   function legacyLine(name, from) { return hash(name) % (FIRST_LINES[from] || FIRST_LINES.k); }
-  // The least-used line number for a sender, given the numbers already handed out.
-  function nextLine(from, used) {
-    var pool = LINES[from] || LINES.k, count = pool.map(function () { return 0; });
-    (used || []).forEach(function (n) { if (typeof n === 'number' && n >= 0 && n < count.length) count[n]++; });
-    var best = 0;
-    for (var i = 1; i < count.length; i++) if (count[i] < count[best]) best = i;
+  // The least-used line number in a guest's pool, given the numbers already handed out in that pool. Ties go to the lowest.
+  function nextLine(from, used, profile) {
+    var allowed = linePool(from, profile).allowed, count = {};
+    (used || []).forEach(function (n) { if (typeof n === 'number') count[n] = (count[n] || 0) + 1; });
+    var best = allowed[0];
+    allowed.forEach(function (i) { if ((count[i] || 0) < (count[best] || 0)) best = i; });
     return best;
   }
 
@@ -227,7 +240,7 @@
       sha: sha(name),
       slug: g.slug || '',
       line: typeof g.line === 'number' ? g.line : null,
-      quip: lineFor(name, from, g.line),
+      quip: lineFor(name, from, g.line, g.profile),
       jaali: jaaliParams(name)
     };
   }
@@ -308,7 +321,7 @@
   window.Qubool = {
     hash: hash, rng: rng, sha: sha, first: first,
     tilings: TILINGS, jaaliParams: jaaliParams, jaaliPath: jaaliPath, jaaliSVG: jaaliSVG,
-    lines: LINES, lineFor: lineFor, legacyLine: legacyLine, nextLine: nextLine, guest: guest,
+    lines: LINES, linePool: linePool, lineFor: lineFor, legacyLine: legacyLine, nextLine: nextLine, guest: guest,
     senders: SENDERS, nameSlug: nameSlug,
     mealMark: mealMark, type: type, esc: esc
   };
