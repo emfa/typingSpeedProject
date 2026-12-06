@@ -120,6 +120,7 @@ export async function run(base, { engine = 'chromium' } = {}) {
         const res = await page.goto(base + '/k-nobody-zzzzzz');
         const nf = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, og: !!document.querySelector('meta[property="og:description"]'), desc: !!document.querySelector('meta[name=description]') }));
         t.ok(res.status() === 404 && nf.h1 === 'Invite not found' && nf.og && nf.desc, `${at} not found: 404 page with share tags`, nf);
+        t.ok(await page.locator('.q-term').count() === 0, `${at} not found: no terminal, for every visitor`);
         t.ok(await page.evaluate(noSideScroll), `${at} not found: no sideways scroll`);
         await shot('missing');
 

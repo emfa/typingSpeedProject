@@ -151,6 +151,9 @@ export async function run(base) {
     t.ok((await p.locator('#sign').innerText()) === '— Jabeen' && (await p.locator('#invite-text').innerText()).startsWith('I am getting married.') && (await nine(p)).includes((await p.locator('#ps').innerText()).slice(5)), 'Jabeen’s Friends guest: plain paragraph, signed by Jabeen, an allowed P.S.');
     await p.locator('label:has(#coming-no)').click(); await p.click('#send'); await p.waitForSelector('#done:not([hidden])');
     t.ok((await p.locator('#receipt').innerText()) === 'Your reply: can’t make it.', 'Friends regrets are confirmed in plain words', await p.locator('#receipt').innerText());
+    await p.click('#edit'); await p.locator('label:has(#coming-yes)').click(); await p.locator('label:has(#meal-veg)').click();
+    await p.click('#send'); await p.waitForFunction(() => !document.getElementById('done').hidden && /seat/.test(document.getElementById('receipt').textContent));
+    t.ok((await p.locator('#receipt').innerText()) === 'Your reply: coming, 1 seat (1 veg, 0 non-veg).', 'one seat is said in the singular', await p.locator('#receipt').innerText());
     await ctx.close();
     for (const g of fr) await host.del('/api/host/guests/' + g.code);   // keeps the console's screenshots and counts as they were
 
@@ -166,7 +169,7 @@ export async function run(base) {
     const altered = arjun.code.slice(0, -1) + (arjun.code.endsWith('a') ? 'b' : 'a');
     for (const path of ['/k', '/j', '/kaif', '/' + altered, '/some-random-page', '/k-nobody-zzzzzz']) {
       const r = await lost(path);
-      const ok = r.status === 404 && (await r.pg.locator('h1').innerText()) === 'Invite not found' && (await r.pg.locator('#out').innerText()).includes('not found');
+      const ok = r.status === 404 && (await r.pg.locator('h1').innerText()) === 'Invite not found' && (await r.pg.locator('.q-term, #out').count()) === 0;
       t.ok(ok && !r.html.includes('Arjun') && !r.html.includes('worst pull requests'), `${path === '/' + altered ? 'an altered code' : path}: “Invite not found”, with no guest’s details`, r.status);
       await r.c.close();
     }

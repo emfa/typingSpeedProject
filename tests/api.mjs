@@ -116,7 +116,7 @@ export async function run(base) {
   t.ok((await anon.put('/api/rsvp/o-aaaaaaaaaaaaaaaa', { coming: 'no' })).status === 404, 'an open-link style id is refused');
   for (const path of ['/k', '/j', '/jabeen', '/invite.ics', '/' + priya.code + 'x']) {
     r = await anon.get(path);
-    t.ok(r.status === 404 && r.data.includes('Invite not found') && !r.data.includes('Priya'), `${path} is “Invite not found”`, r.status);
+    t.ok(r.status === 404 && r.data.includes('Invite not found') && !r.data.includes('Priya') && !r.data.includes('<section class="q-term"'), `${path} is “Invite not found”, plain, with no terminal`, r.status);
   }
   r = await fetch(base + '/', { redirect: 'manual' });
   t.ok(r.status === 302 && r.headers.get('location').endsWith('/host'), 'the home page redirects to /host', r.headers.get('location'));
