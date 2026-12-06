@@ -23,6 +23,8 @@ The owner is the groom's sibling. They and Kaif are the two hosts.
 - **Host sessions end after 5 idle minutes** (`HOST_IDLE_SECONDS`, default 300) **and when the browser closes**. The console's 30-second refresh does not count as activity.
 - **Up to 4 seats per reply**, veg / non-veg as plate counts.
 - **"Qubool hai, I'm in"** is the yes. The agreed fallback, if the family prefers, is "Yes, I'm in".
+- **Two invite types** (December 2026), chosen in the console when a guest is added and never changed afterwards. **Work** is the original invite for Kaif's colleagues: the terminal, the P1-bridge-call paragraph and the engineering P.S. lines. **Friends** is plain: no terminal, the paragraph "I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.", a P.S. from Jabeen's warm lines (never the "agenda" one), and a plain "Your reply: …" line after replying. Every guest added before this is Work. Migration `0002_guest_profile.sql` adds the `profile` column. **Once Friends guests exist, never revert past this change**: their invites would turn into the Work invite.
+- **"Invite not found" is plain for every visitor** (no terminal), since a friend with a cut-off link lands there too.
 
 ## Open items
 
