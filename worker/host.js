@@ -74,6 +74,7 @@ const guestRow = (g, reply) => ({
   code: g.code, name: g.name, from: g.sender, note: g.note, line: g.line, position: g.position,
   sentAt: g.sent_at, firstOpenedAt: g.first_opened_at, lastOpenedAt: g.last_opened_at, opens: g.opens,
   createdBy: g.created_by, previewAt: g.preview_at || null, rsvp: publicReply(reply),
+  profile: g.profile === 'friends' ? 'friends' : 'work',   // read before the 0002 migration, a guest is Work
 });
 
 async function state(env, user, url) {
@@ -92,14 +93,17 @@ async function state(env, user, url) {
 
 const slugOf = (name) => Q.nameSlug(name.normalize('NFKD').replace(/[̀-ͯ]/g, '')).slice(0, 24).replace(/-+$/, '') || 'guest';
 
-// entries: [{ name, from, line? }]. Names already on that sender's list are skipped, not doubled.
+// entries: [{ name, from, line?, profile? }]. Names already on that sender's list are skipped, not doubled.
+// profile: 'work' (missing or null) or 'friends'; it decides the P.S. pool and is never changed afterwards.
 async function addGuests(env, user, entries) {
   if (!Array.isArray(entries) || !entries.length) return fail(400, 'no_names');
   if (entries.length > 300) return fail(400, 'too_many');
-  const existing = (await env.DB.prepare('SELECT name, sender, line, position FROM guests').all()).results;
+  // Reads and writes the profile column explicitly: before the 0002 migration, adding fails loudly rather than storing a Friend as Work.
+  const existing = (await env.DB.prepare('SELECT name, sender, line, position, profile FROM guests').all()).results;
   const taken = new Set(existing.map((g) => g.sender + '|' + g.name.toLowerCase()));
-  const lines = { k: [], j: [] };
-  existing.forEach((g) => lines[g.sender].push(g.line));
+  const used = {};   // line numbers handed out so far, per P.S. pool
+  const use = (pool, line) => (used[pool.id] ||= []).push(line);
+  existing.forEach((g) => use(Q.linePool(g.sender, g.profile), g.line));
   let position = existing.reduce((m, g) => Math.max(m, g.position), 0);
   const added = [], skipped = [], writes = [], at = now();
   for (const e of entries) {
@@ -107,13 +111,15 @@ async function addGuests(env, user, entries) {
     if (name === null) { skipped.push({ name: [...String(e.name)].slice(0, 40).join('') + '…', reason: 'too_long' }); continue; }
     if (!name || !/[\p{L}\p{N}]/u.test(name)) { skipped.push({ name: String(e?.name ?? ''), reason: 'not_a_name' }); continue; }
     if (from !== 'k' && from !== 'j') { skipped.push({ name, reason: 'no_sender' }); continue; }
+    const profile = e.profile ?? 'work';
+    if (profile !== 'work' && profile !== 'friends') { skipped.push({ name, reason: 'bad_profile' }); continue; }
     if (taken.has(from + '|' + name.toLowerCase())) { skipped.push({ name, reason: 'duplicate' }); continue; }
-    const pool = Q.lines[from];
-    const line = Number.isInteger(e.line) && e.line >= 0 && e.line < pool.length ? e.line : Q.nextLine(from, lines[from]);
+    const pool = Q.linePool(from, profile);
+    const line = pool.allowed.includes(e.line) ? e.line : Q.nextLine(from, used[pool.id], profile);
     const code = `${from}-${slugOf(name)}-${randomId(6)}`;
-    taken.add(from + '|' + name.toLowerCase()); lines[from].push(line);
-    writes.push(env.DB.prepare('INSERT INTO guests (code, name, sender, line, position, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(code, name, from, line, ++position, at, user));
+    taken.add(from + '|' + name.toLowerCase()); use(pool, line);
+    writes.push(env.DB.prepare('INSERT INTO guests (code, name, sender, line, position, created_at, created_by, profile) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(code, name, from, line, ++position, at, user, profile));
     added.push({ code, name, from, line });
   }
   if (writes.length) await env.DB.batch(writes);
@@ -123,6 +129,7 @@ async function addGuests(env, user, entries) {
 async function patchGuest(env, code, body) {
   const g = await env.DB.prepare('SELECT code FROM guests WHERE code = ?').bind(code).first();
   if (!g) return fail(404, 'not_found');
+  if ('profile' in body) return fail(400, 'profile_fixed');   // fixed when the guest was added, never switched
   const writes = [];
   if ('sent' in body) writes.push(env.DB.prepare('UPDATE guests SET sent_at = ? WHERE code = ?').bind(body.sent ? now() : null, code));
   if ('note' in body) {
@@ -191,9 +198,9 @@ async function exportCsv(env, url) {
     if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
     return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   };
-  const head = ['name', 'invited_by', 'answer', 'seats', 'veg', 'nonveg', 'message', 'replied_at', 'link', 'sent_at', 'opened', 'note'];
+  const head = ['name', 'invited_by', 'answer', 'seats', 'veg', 'nonveg', 'message', 'replied_at', 'link', 'sent_at', 'opened', 'note', 'invite'];
   const rows = s.guests.map((g) => [g.name, SENDERS[g.from], g.rsvp ? g.rsvp.coming : 'no reply', g.rsvp?.seats ?? '', g.rsvp?.veg ?? '', g.rsvp?.nonveg ?? '',
-    g.rsvp?.message ?? '', g.rsvp?.updatedAt ?? '', `${url.origin}/${g.code}`, g.sentAt ?? '', g.opens, g.note]);
+    g.rsvp?.message ?? '', g.rsvp?.updatedAt ?? '', `${url.origin}/${g.code}`, g.sentAt ?? '', g.opens, g.note, g.profile]);
   const body = '﻿' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
   return new Response(body, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="reception-replies-${now().slice(0, 10)}.csv"`, 'cache-control': 'no-store' } });
 }

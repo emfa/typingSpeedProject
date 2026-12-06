@@ -33,6 +33,22 @@ export async function run(base) {
   r = await host.post('/api/host/guests', { entries: [{ name: 'x'.repeat(61), from: 'k' }] });
   t.ok(r.data.skipped?.[0]?.reason === 'too_long', 'a name over 60 characters is skipped as too long, not as "not a name"', r.data.skipped);
 
+  // Invite profiles: Work (every existing guest) and Friends, chosen when a guest is added and fixed after
+  r = await host.post('/api/host/guests', { entries: [{ name: 'Api Friend', from: 'k', profile: 'friends' }, { name: 'Api Old Tab', from: 'k' }, { name: 'Api Odd Type', from: 'k', profile: 'vip' }, { name: 'Api Empty Type', from: 'k', profile: '' }, { name: 'Api Import Two', from: 'k', profile: 'friends', line: 2 }] });
+  const byName = (n) => (r.data.added || []).find((g) => g.name === n);
+  const friend = byName('Api Friend'), oldTab = byName('Api Old Tab'), importTwo = byName('Api Import Two');
+  t.ok(r.data.added?.length === 3 && r.data.skipped?.map((s) => s.reason).join() === 'bad_profile,bad_profile', 'an unknown or empty invite type is refused', r.data);
+  const guestNow = async (c) => (await host.get('/api/host/state')).data.guests.find((g) => g.code === c);   // fresh read each time
+  t.ok((await guestNow(friend?.code))?.profile === 'friends' && (await guestNow(oldTab?.code))?.profile === 'work', 'the profile is stored; an add without one (an old console tab) is Work');
+  t.ok((await Promise.all([priya, priyaJ, added[2]].map((g) => guestNow(g.code)))).every((g) => g.profile === 'work'), 'guests added before profiles read as Work');
+  t.ok([0, 1, 3, 4, 5, 6, 7, 8, 9].includes(friend?.line) && importTwo?.line !== 2, 'Friends get a line from the nine; an imported line 2 is refused', [friend?.line, importTwo?.line]);
+  r = await host.patch('/api/host/guests/' + friend?.code, { profile: 'work', sent: true });
+  const after = await guestNow(friend?.code);
+  t.ok(r.status === 400 && r.data.error === 'profile_fixed' && after?.profile === 'friends' && !after?.sentAt, 'a profile can never be changed, and nothing else in that request is applied', [r.status, r.data, after?.sentAt]);
+  const csvText = (await host.get('/api/host/export.csv')).data;
+  t.ok(String(csvText).split('\r\n')[0].endsWith(',note,invite') && String(csvText).includes(',friends\r\n'), 'the CSV ends with the invite column');
+  for (const g of [friend, oldTab, importTwo]) if (g) await host.del('/api/host/guests/' + g.code);
+
   // The guest page and the preview tags
   r = await anon.get('/' + priya.code);
   t.ok(r.status === 200 && r.data.includes('<title>Priya, you’re invited · Kaif &amp; Jabeen</title>'), 'page title names the guest');
