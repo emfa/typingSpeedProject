@@ -37,7 +37,8 @@ export async function run(base, { engine = 'chromium' } = {}) {
   const { added } = (await api.post('/api/host/guests', { entries: [
     { name: `Arjun ${tag}`, from: 'k' }, { name: `Sneha ${tag}`, from: 'j' },
     { name: `Venkata Subramaniam ${tag}`, from: 'k' }, { name: `Fatima Khan ${tag}`, from: 'j' },
-    { name: `Sameer Friend ${tag}`, from: 'k', profile: 'friends' }, { name: `Zoya Friend ${tag}`, from: 'j', profile: 'friends' }] })).data;
+    { name: `Sameer Friend ${tag}`, from: 'k', profile: 'friends' }, { name: `Zoya Friend ${tag}`, from: 'j', profile: 'friends' },
+    { name: `Venkatasubramaniam ${tag}`, from: 'k' }] })).data;   // a long one-word name: the 1280 fit must hold in every engine
   const [fresh, replied, longName, , friendFresh, friendReplied] = added;
   await api.put('/api/rsvp/' + friendReplied.code, { coming: 'yes', seats: 3, veg: 1, message: 'Saving room for seconds' });
   await api.patch('/api/host/guests/' + fresh.code, { note: 'You reviewed my worst pull requests without judgment.' });
@@ -139,6 +140,8 @@ export async function run(base, { engine = 'chromium' } = {}) {
           });
           if (w >= 1280) t.ok(tbl.fits, `${at} console: the whole guest table fits, notes and Remove included`);
           else t.ok(tbl.pinned, `${at} console: scrolling the table keeps the guest's name in view`);
+          const tick = await page.evaluate(() => { const r = document.querySelector('tr[data-code] label.sent').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+          t.ok(tick[0] >= 24 && tick[1] >= 24, `${at} console: the sent tick's click target is at least 24px`, tick);
           t.ok(await page.evaluate(noSideScroll), `${at} console: no sideways page scroll`);
           if (phone) {
             const row = `tr[data-code="${fresh.code}"]`, small = [];

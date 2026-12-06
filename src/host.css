@@ -17,7 +17,7 @@ body { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
 .url > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .url b { flex: none; font-weight: 500; color: var(--brass); }
 .acts { display: flex; gap: var(--space-2); }
-.sent { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+.sent { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 24px; cursor: pointer; }
 .sent input { width: 18px; height: 18px; accent-color: var(--brass); cursor: pointer; }
 .sent input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .q-btn-danger { border-color: var(--nonveg); color: var(--nonveg); }
@@ -54,7 +54,9 @@ body { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
 /* Room for the Invite column at 1280: the Sent column is the tick alone at every width (its label names the guest),
    and the Invite cell's sides are tight. Both copy buttons stay side by side, even beside a long one-word name. */
 .q-table .sent .q-quiet { display: none; }
-.q-table tr > :nth-child(4) { padding-inline: var(--space-1); }
+.q-table .sent { min-width: 24px; justify-content: center; }   /* the tick alone still gets a 24px target (44px on phones, below) */
+/* Sent, Invite, Seats and Plates are short columns: tight sides leave room for names and notes. */
+.q-table tr > :nth-child(3), .q-table tr > :nth-child(4), .q-table tr > :nth-child(7), .q-table tr > :nth-child(8) { padding-inline: var(--space-1); }
 .q-table .who { min-width: 160px; }
 /* One very long name never widens the pinned column over the rest: past 12rem it ends in an ellipsis. */
 .q-table .n { max-width: 12rem; overflow-x: clip; text-overflow: ellipsis; }
