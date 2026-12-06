@@ -1,5 +1,6 @@
 // The Worker's API, exercised with fetch. Run through tests/run.mjs.
 import { client, checker, LOGINS } from './server.mjs';
+import { Q } from '../worker/qubool.js';
 
 export async function run(base) {
   const t = checker('API');
@@ -47,6 +48,15 @@ export async function run(base) {
   t.ok(r.status === 400 && r.data.error === 'profile_fixed' && after?.profile === 'friends' && !after?.sentAt, 'a profile can never be changed, and nothing else in that request is applied', [r.status, r.data, after?.sentAt]);
   const csvText = (await host.get('/api/host/export.csv')).data;
   t.ok(String(csvText).split('\r\n')[0].endsWith(',note,invite') && String(csvText).includes(',friends\r\n'), 'the CSV ends with the invite column');
+  // The Friends page is built on the server: no terminal, no command line, no work wording in what is sent
+  const raw = String((await anon.get('/' + friend?.code)).data);
+  t.ok(!/<section class="q-term"|id="said"|id="echo"|id="cmd"|P1 bridge/.test(raw) && raw.includes('<span id="invite-text">I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.</span>'), 'the served Friends page has no terminal, no work wording and the plain paragraph');
+  t.ok(raw.includes('"plain":true') && !/profile|friends/i.test(raw.replace(/<script[\s\S]*?<\/script>/g, '')), 'the page names no profile outside its data');
+  const rawWork = String((await anon.get('/' + oldTab?.code)).data);
+  t.ok(rawWork.includes('q-term') && rawWork.includes('P1 bridge') && !rawWork.includes('"plain"'), 'a Work page is served as before');
+  const curl = await fetch(base + '/' + friend?.code + '?plain', { headers: { 'user-agent': 'curl/8.5.0' } }).then((x) => x.text());
+  const ps = /P\.S\. (.+)/.exec(curl)?.[1];
+  t.ok(curl.includes('I am getting married.') && !curl.includes('P1 bridge') && [0, 1, 3, 4, 5, 6, 7, 8, 9].map((i) => Q.lines.j[i]).includes(ps) && curl.split('\n').filter((l) => /married|nikah|reception after|hungry/.test(l)).every((l) => l.length <= 78), 'curl gives the plain paragraph, wrapped within 78 columns, and an allowed P.S.', curl.slice(0, 600));
   for (const g of [friend, oldTab, importTwo]) if (g) await host.del('/api/host/guests/' + g.code);
 
   // The guest page and the preview tags

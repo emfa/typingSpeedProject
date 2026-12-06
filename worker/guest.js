@@ -54,9 +54,28 @@ function head({ title, description, image, url }) {
     '<meta name="twitter:card" content="summary_large_image">',
   ].join('\n');
 }
-const fill = (data, headTags) => inviteHtml
-  .replace('<!--HEAD-->', () => headTags)
-  .replace('/*DATA*/null', () => scriptJson(data));
+// The Friends invite (guests stored with profile 'friends'): plain wording, no terminal, no office jokes.
+export const PLAIN_INVITE = 'I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.';
+const isFriends = (guest) => guest.profile === 'friends';
+// Splits text on spaces into lines of at most `width` characters.
+export function wrapText(text, width) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    if (line && line.length + 1 + word.length > width) { lines.push(line); line = word; }
+    else line = line ? line + ' ' + word : word;
+  }
+  return line ? [...lines, line] : lines;
+}
+
+const fill = (data, headTags, friends) => {
+  // A Friends page is plain from its first byte: the terminal and the command line are cut and the plain paragraph written in.
+  const page = !friends ? inviteHtml : inviteHtml
+    .replace(/<!--TERM-->[\s\S]*?<!--\/TERM-->/, () => '')
+    .replace(/<!--ECHO-->[\s\S]*?<!--\/ECHO-->/, () => '')
+    .replace(/(<span id="invite-text">)[^<]*(<\/span>)/, (_, open, close) => open + escapeHtml(PLAIN_INVITE) + close);
+  return page.replace('<!--HEAD-->', () => headTags).replace('/*DATA*/null', () => scriptJson(data));
+};
 
 function describe(event) {
   const when = prettyDate(event.date, true);
@@ -73,8 +92,10 @@ export async function guestPage(env, url, guest, { status = 200 } = {}) {
     mode: 'guest', code: guest.code, name: guest.name, from: guest.sender, note: guest.note, line: guest.line,
     rsvp: publicReply(replyRow), event, repliesOpen: open, maxSeats: MAX_SEATS, host: url.host,
   };
+  if (isFriends(guest)) data.plain = true;   // a neutral name: the page never says "profile" or "friends"
+
   const image = preview ? `${url.origin}/og/${guest.code}.jpg?v=${encodeURIComponent(preview.updated_at)}` : `${url.origin}/og.jpg`;
-  return html(fill(data, head({ title: `${Q.first(guest.name)}, you’re invited · Kaif & Jabeen`, description: describe(event), image, url: `${url.origin}/${guest.code}` })), status);
+  return html(fill(data, head({ title: `${Q.first(guest.name)}, you’re invited · Kaif & Jabeen`, description: describe(event), image, url: `${url.origin}/${guest.code}` }), isFriends(guest)), status);
 }
 
 // Any address that is not a guest's own link. Nothing about any guest is on this page.
@@ -139,17 +160,19 @@ export function terminalInvite({ url, guest, event, reply, color, open }) {
     bold('  KAIF & JABEEN'),
     '',
     `  Hey ${first},`,
-    '  Before we officially close out 2026, I’m spinning up one last P1 bridge',
-    '  call—I’m getting married! Don’t worry, there’s no outage to fix, no logs',
-    '  to dig through, and zero RCAs to write. Just mute your notifications, come',
-    '  hungry, and help us end the year on a high note.',
+    ...(isFriends(guest) ? wrapText(PLAIN_INVITE, 74).map((l) => '  ' + l) : [
+      '  Before we officially close out 2026, I’m spinning up one last P1 bridge',
+      '  call—I’m getting married! Don’t worry, there’s no outage to fix, no logs',
+      '  to dig through, and zero RCAs to write. Just mute your notifications, come',
+      '  hungry, and help us end the year on a high note.',
+    ]),
     ...(guest.note ? ['', `  “${guest.note}”`] : []),
     '',
     `  ${dim('WHEN ')}  ${when || 'To be announced'}`,
     `  ${dim('WHERE')}  ${where}`,
     '',
     brass(`  — ${sender}`),
-    dim(`  P.S. ${Q.lineFor(guest.name, guest.sender, guest.line)}`),
+    dim(`  P.S. ${Q.lineFor(guest.name, guest.sender, guest.line, guest.profile)}`),
     '',
     `  ${dim('YOUR REPLY')}  ${reply ? (reply.coming ? `coming, ${reply.seats} ${reply.seats === 1 ? 'seat' : 'seats'} (${reply.veg} veg, ${reply.nonveg} non-veg)` : 'can’t make it') : 'not yet'}`,
     '',

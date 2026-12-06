@@ -80,14 +80,13 @@
     code: D.code, sha: Q.sha(D.name), quip: Q.lineFor(D.name, D.from, D.line), note: D.note || '', jaali: Q.jaaliParams(D.name),
     user: Q.first(D.name).toLowerCase().replace(/[^a-z0-9]/g, '') || 'guest'
   };
-  var INVITE = 'Before we officially close out 2026, I’m spinning up one last P1 bridge call—I’m getting married! Don’t worry, there’s no outage to fix, no logs to dig through, and zero RCAs to write. Just mute your notifications, come hungry, and help us end the year on a high note.';
+  // The invitation paragraph is written into the page by the server (Work or plain), so the script never carries it.
 
   function applyGuest() {
     var g = guest;
     $('arch').innerHTML = Q.jaaliSVG(g.name, { width: 380, height: 200, cell: 60 });
     $('hash').textContent = g.sha;
     $('greet').textContent = 'Hey ' + g.first + ',';
-    $('invite-text').textContent = INVITE;
     $('note').hidden = !g.note;
     $('note').textContent = g.note ? '“' + g.note + '”' : '';
     $('sign').textContent = '— ' + g.sender;
@@ -173,7 +172,7 @@
     cat: function (a) {
       var f = a[0];
       if (!f) return print('cat: which file? Try ls.', 'q-out');
-      if (f === 'invite.txt') { print('Hey ' + guest.first + ','); print(INVITE); print('— ' + guest.sender, 'q-say'); }
+      if (f === 'invite.txt') { print('Hey ' + guest.first + ','); print($('invite-text').textContent); print('— ' + guest.sender, 'q-say'); }
       else if (f === 'note.txt') print(guest.note || guest.quip);
       else if (f === 'schedule.txt') {
         var at = function (t, none) { return ((t ? prettyTime(t) : none) + '        ').slice(0, 8); };

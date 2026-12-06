@@ -1,5 +1,6 @@
 <main class="page">
 
+  <!--TERM-->
   <section class="q-term" aria-label="Terminal">
     <div class="q-term-bar"><i></i><i></i><i></i><span id="host">guest@reception</span><button class="skip" id="skip" type="button">Skip</button></div>
     <div class="q-term-body" id="out"></div>
@@ -9,6 +10,7 @@
     </form>
     <p class="sr" id="said" aria-live="polite"></p>
   </section>
+  <!--/TERM-->
 
   <article class="q-card" id="card">
     <div class="q-card-arch" id="arch"></div>
@@ -97,7 +99,9 @@
         <label class="q-label" for="msg">A line for me (optional)</label>
         <input class="q-input" id="msg" maxlength="140" placeholder="A dua, a roast, or a food allergy" autocomplete="off">
       </div>
+      <!--ECHO-->
       <p class="q-echo" id="echo" aria-live="polite"></p>
+      <!--/ECHO-->
       <div class="send">
         <button class="q-btn q-btn-primary" id="send" type="submit" disabled>Send RSVP</button>
         <button class="q-btn" id="copy" type="button" hidden>Copy my reply instead</button>
