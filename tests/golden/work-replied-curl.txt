@@ -1,0 +1,40 @@
+
+  $ ssh golden@kaifwedsjabeen.in
+  verifying invite 4daa489 … ok
+
+      +\           |||           /x       x\\     
+   |+--+\\         |||         //+--+   +---+\    
+   |   --+++\     || |      /+++--  || ||   --+++\
+  ||      +-+++---+   +---++--+      |||       +-+
+  |           \\         //           ||          
+  |            ++       +\           |||          
+  |          ///         \\\          ||          
+  ||      +-++----+| |+----++-+      ||||     /+-+
+   |+---++++/      |||      \++++---+|  +----++-+ 
+       //          ||           \\         ///    
+      +/           |||           \+       x+      
+      \\\          ||           ///        \\\    
+
+  Bismillah ir-Rahman ir-Rahim
+
+  KAIF & JABEEN
+
+  Hey Golden,
+  Before we officially close out 2026, I’m spinning up one last P1 bridge
+  call—I’m getting married! Don’t worry, there’s no outage to fix, no logs
+  to dig through, and zero RCAs to write. Just mute your notifications, come
+  hungry, and help us end the year on a high note.
+
+  WHEN   Sat 26 Dec 2026
+  WHERE  See it on the map: https://maps.app.goo.gl/9h6yuat4DQtRhneK7
+
+  — Kaif
+  P.S. Zero downtime planned, except between courses.
+
+  YOUR REPLY  coming, 2 seats (1 veg, 1 non-veg)
+
+  Reply from right here:
+    curl -d coming=yes -d seats=2 -d veg=1 http://kaifwedsjabeen.in/<code>/rsvp
+    curl -d coming=no http://kaifwedsjabeen.in/<code>/rsvp
+  seats is 1 to 4, veg is how many of those are vegetarian. Add -d message="..." for a line to Kaif.
+  Or open http://kaifwedsjabeen.in/<code> in a browser.

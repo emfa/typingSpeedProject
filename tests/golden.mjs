@@ -8,23 +8,26 @@ import { Q } from '../worker/qubool.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const DIR = join(ROOT, 'tests', 'golden');
-const norm = (s) => s.replace(/[kj]-[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{6}/g, '<code>');
+const norm = (s) => s.replace(/[kj]-[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{6}/g, '<code>').replace(/Saved for (Kaif|Jabeen) on [^.]+\./g, 'Saved for $1 on <when>.');
 
 export async function run(base) {
   const t = checker('Golden Work invite');
   const host = client(base);
   await host.post('/api/host/login', { passphrase: LOGINS.Tester });
-  const [g] = (await host.post('/api/host/guests', { entries: [{ name: 'Golden Guest', from: 'k', line: 9 }] })).data.added;
+  const [g, r] = (await host.post('/api/host/guests', { entries: [{ name: 'Golden Guest', from: 'k', line: 9 }, { name: 'Golden Replied', from: 'k', line: 5 }] })).data.added;
   await host.patch('/api/host/guests/' + g.code, { note: 'A sample note for the golden check.' });
+  // A guest who already replied: their reopened page shows the saved reply.
+  await client(base).put('/api/rsvp/' + r.code, { coming: 'yes', seats: 2, veg: 1, message: 'A sample message.' });
 
-  const curl = await fetch(base + '/' + g.code + '?plain', { headers: { 'user-agent': 'curl/8.5.0' } }).then((r) => r.text());
+  const curlOf = (code) => fetch(base + '/' + code + '?plain', { headers: { 'user-agent': 'curl/8.5.0' } }).then((x) => x.text());
+  const curl = await curlOf(g.code), curlReplied = await curlOf(r.code);
   const b = await chromium.launch();
-  let page;
+  let page, pageReplied;
   try {
     const p = await (await b.newContext({ reducedMotion: 'reduce' })).newPage();
-    await p.goto(base + '/' + g.code);
-    await p.waitForSelector('#shell:not([hidden])');
-    page = await p.evaluate(() => document.body.innerText);
+    const text = async (code, ready) => { await p.goto(base + '/' + code); await p.waitForSelector('#shell:not([hidden])'); if (ready) await p.waitForSelector(ready); return p.evaluate(() => document.body.innerText); };
+    page = await text(g.code);
+    pageReplied = await text(r.code, '#done:not([hidden])');
   } finally { await b.close(); }
   const lines = {
     k: Q.lines.k.map((_, i) => Q.lineFor('Golden Guest', 'k', i)),
@@ -32,8 +35,9 @@ export async function run(base) {
     legacy: [Q.lineFor('Legacy One', 'k', null), Q.lineFor('Legacy Two', 'j', null)],
   };
   await host.del('/api/host/guests/' + g.code);
+  await host.del('/api/host/guests/' + r.code);
 
-  const got = { 'work-page.txt': norm(page), 'work-curl.txt': norm(curl), 'lines.json': JSON.stringify(lines, null, 2) + '\n' };
+  const got = { 'work-page.txt': norm(page), 'work-curl.txt': norm(curl), 'work-replied-page.txt': norm(pageReplied), 'work-replied-curl.txt': norm(curlReplied), 'lines.json': JSON.stringify(lines, null, 2) + '\n' };
   if (process.env.GOLDEN_UPDATE) {
     mkdirSync(DIR, { recursive: true });
     for (const [f, v] of Object.entries(got)) writeFileSync(join(DIR, f), v);

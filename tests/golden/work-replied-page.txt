@@ -1,0 +1,59 @@
+golden@kaifwedsjabeen.in
+$ ssh golden@kaifwedsjabeen.in
+verifying invite 4daa489 … ok
+Assalamu alaikum, Golden.
+$ cat note.txt
+Zero downtime planned, except between courses.
+$ ./open-invite
+invite open, signed Kaif. Your reply is saved; type rsvp --status to see it.
+$
+
+بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+
+Kaif & Jabeen
+
+Hey Golden,
+Before we officially close out 2026, I’m spinning up one last P1 bridge call—I’m getting married! Don’t worry, there’s no outage to fix, no logs to dig through, and zero RCAs to write. Just mute your notifications, come hungry, and help us end the year on a high note.
+
+WHEN
+Sat 26 Dec 2026
+WHERE
+See it on the map
+INVITE
+4daa489
+
+— Kaif
+
+P.S. Zero downtime planned, except between courses.
+
+The day, in order
+Morning
+Nikah
+
+A small family gathering. Keep us in your duas.
+
+FAMILY ONLY
+TBA
+Reception
+
+Doors open. Come say salaam to both of us.
+
+YOU ARE INVITED
+TBA
+Lunch
+
+The real reason you’re RSVPing. Veg and non-veg spreads—pick your preference below.
+
+YOU ARE INVITED
+Add to calendar
+Open in Maps
+Your reply
+
+See you on the 26th, insha’Allah.
+
+$ rsvp --qubool --seats 2 --veg 1 --nonveg 1 # saved
+
+Saved for Kaif on <when>. Plans change: you can change your answer from this link until the day.
+
+Change my answer
+Invite 4daa489. The lattice on your card is drawn from your name: tiling 6.6.6, contact angle 67.6°. Nobody else has this one.
