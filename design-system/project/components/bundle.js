@@ -196,8 +196,8 @@
   // number keeps the pick it had then, so a card that was already sent never changes.
   var FIRST_LINES = { k: 8, j: 4 };
 
-  // Which lines a guest can get. Work: the sender's own set, whole. Friends (non-work guests): Jabeen's warm
-  // lines minus line 2 ("The agenda has one item…", a meeting joke). Lines appended to LINES.j join Friends too.
+  // Which lines a guest can get: the sender's own set, whole, or for the plain invite Jabeen's lines minus line 2.
+  // Lines appended to LINES.j reach the plain invite too (see CLAUDE.md).
   var FRIENDS_SKIP = [2];
   function linePool(from, profile) {
     var key = profile === 'friends' ? 'j' : (LINES[from] ? from : 'k');

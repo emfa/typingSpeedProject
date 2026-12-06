@@ -12,7 +12,7 @@
   if (!D || !D.code) return;
   var EVENT = D.event || {}, MAX_SEATS = D.maxSeats || 4, HOST = D.host || location.host;
   var SENDERS = Q.senders;
-  // The Friends invite (the server sends it without the terminal): plain words, no command lines.
+  // The plain invite (the server sends it without the terminal): plain words, no command lines.
   var PLAIN = !!D.plain;
 
   /* ---------- dates ---------- */
@@ -82,7 +82,7 @@
     code: D.code, sha: Q.sha(D.name), quip: Q.lineFor(D.name, D.from, D.line, PLAIN ? 'friends' : 'work'), note: D.note || '', jaali: Q.jaaliParams(D.name),
     user: Q.first(D.name).toLowerCase().replace(/[^a-z0-9]/g, '') || 'guest'
   };
-  // The invitation paragraph is written into the page by the server (Work or plain), so the script never carries it.
+  // The invitation paragraph is written into the page by the server (terminal or plain), so the script never carries it.
 
   function applyGuest() {
     var g = guest;
@@ -136,7 +136,7 @@
     out.scrollTop = out.scrollHeight;
     drawCard();
   }
-  // The lattice draws itself once: when the terminal finishes (Work), or on load (Friends).
+  // The lattice draws itself once: when the terminal finishes, or on load for the plain invite.
   function drawCard() {
     var card = $('card'); card.classList.remove('draw'); void card.offsetWidth; card.classList.add('draw'); setTimeout(function () { card.classList.remove('draw'); }, 2400);
   }
@@ -355,7 +355,7 @@
       : 'Saved straight to ' + guest.sender + '’s guest list. You can change it later from this link.';
   }
   function thanksLine() { return EVENT.date ? 'See you on the ' + ordinal(dateParts().d) + ', insha’Allah.' : 'See you there, insha’Allah.'; }
-  // A Friends reply is confirmed in plain words instead of a command line.
+  // A reply on the plain invite is confirmed in plain words instead of a command line.
   function plainReceipt(r) {
     return r.coming === 'yes' ? 'Your reply: coming, ' + r.seats + (r.seats === 1 ? ' seat' : ' seats') + ' (' + r.veg + ' veg, ' + r.nonveg + ' non-veg).' : 'Your reply: can’t make it.';
   }

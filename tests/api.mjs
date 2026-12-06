@@ -54,6 +54,9 @@ export async function run(base) {
   t.ok(raw.includes('"plain":true') && !/profile|friends/i.test(raw.replace(/<script[\s\S]*?<\/script>/g, '')), 'the page names no profile outside its data');
   const rawWork = String((await anon.get('/' + oldTab?.code)).data);
   t.ok(rawWork.includes('q-term') && rawWork.includes('P1 bridge') && !rawWork.includes('"plain"'), 'a Work page is served as before');
+  // Guests are invited to read the source: what is shipped (scripts included) never names who gets which invite
+  const audience = /non-work|Friends|\bWork\b|work guests|meeting joke/;
+  t.ok(![rawWork, raw].some((x) => audience.test(x)), 'no page names an audience in its source', [rawWork.match(audience)?.[0], raw.match(audience)?.[0]]);
   const curl = await fetch(base + '/' + friend?.code + '?plain', { headers: { 'user-agent': 'curl/8.5.0' } }).then((x) => x.text());
   const ps = /P\.S\. (.+)/.exec(curl)?.[1];
   t.ok(curl.includes('I am getting married.') && !curl.includes('P1 bridge') && [0, 1, 3, 4, 5, 6, 7, 8, 9].map((i) => Q.lines.j[i]).includes(ps) && curl.split('\n').filter((l) => /married|nikah|reception after|hungry/.test(l)).every((l) => l.length <= 78), 'curl gives the plain paragraph, wrapped within 78 columns, and an allowed P.S.', curl.slice(0, 600));
