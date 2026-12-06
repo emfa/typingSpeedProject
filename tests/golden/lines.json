@@ -1,0 +1,36 @@
+{
+  "k": [
+    "I promise the biryani scales horizontally.",
+    "No pager, no on-call. The only incident will be dessert running out.",
+    "No stand-up, no retro. One deliverable: lunch.",
+    "This is the one release I am not rolling back.",
+    "It would not be a proper release without you.",
+    "Zero downtime planned, except between courses.",
+    "Bring your appetite. I have load-tested the menu.",
+    "The agenda has one item, and it is served hot.",
+    "The seating plan passed code review. Mostly.",
+    "I have cached a plate for you. Cache invalidation is your problem.",
+    "Merge conflicts are not on the menu. Biryani is.",
+    "This deadline is hard. No extensions, no hotfixes.",
+    "I have scheduled zero meetings that day. Please do the same.",
+    "No tickets to file. Just show up and eat.",
+    "Commit to the date. I already have.",
+    "Latency from the reception to lunch: under five minutes."
+  ],
+  "j": [
+    "It would not feel complete without you there.",
+    "Bring your appetite. The menu has been chosen with care.",
+    "The agenda has one item, and it is served hot.",
+    "Come for the lunch, stay for the photographs.",
+    "Save the date, and save room for dessert.",
+    "There will be more food than you expect.",
+    "It would mean a lot to see your face in the crowd.",
+    "Wear something comfortable. Lunch is generous.",
+    "I have been looking forward to celebrating this with you.",
+    "Bring your best smile. The photographer will find you."
+  ],
+  "legacy": [
+    "No stand-up, no retro. One deliverable: lunch.",
+    "It would not feel complete without you there."
+  ]
+}

@@ -1,0 +1,65 @@
+golden@kaifwedsjabeen.in
+$ ssh golden@kaifwedsjabeen.in
+verifying invite 53067f4 … ok
+Assalamu alaikum, Golden.
+$ cat note.txt
+A sample note for the golden check.
+I have cached a plate for you. Cache invalidation is your problem.
+$ ./open-invite
+invite open, signed Kaif. Scroll down, or type help.
+$
+
+بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+
+Kaif & Jabeen
+
+Hey Golden,
+Before we officially close out 2026, I’m spinning up one last P1 bridge call—I’m getting married! Don’t worry, there’s no outage to fix, no logs to dig through, and zero RCAs to write. Just mute your notifications, come hungry, and help us end the year on a high note.
+
+“A sample note for the golden check.”
+
+WHEN
+Sat 26 Dec 2026
+WHERE
+See it on the map
+INVITE
+53067f4
+
+— Kaif
+
+P.S. I have cached a plate for you. Cache invalidation is your problem.
+
+The day, in order
+Morning
+Nikah
+
+A small family gathering. Keep us in your duas.
+
+FAMILY ONLY
+TBA
+Reception
+
+Doors open. Come say salaam to both of us.
+
+YOU ARE INVITED
+TBA
+Lunch
+
+The real reason you’re RSVPing. Veg and non-veg spreads—pick your preference below.
+
+YOU ARE INVITED
+Add to calendar
+Open in Maps
+Your reply
+Will you be there, Golden?
+Qubool hai, I’m in
+Can’t make it
+A LINE FOR ME (OPTIONAL)
+
+$ rsvp # waiting for your answer
+
+Send RSVP
+
+Say whether you can come, then send your reply.
+
+Invite 53067f4. The lattice on your card is drawn from your name: tiling 6.6.6, contact angle 50.9°. Nobody else has this one.
