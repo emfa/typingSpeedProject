@@ -37,7 +37,10 @@ The owner is the groom's sibling. They and Kaif are the two hosts.
    - In Cloudflare, check the Workers and D1 plan's daily limits. The site now limits reply saves and counted visits per guest, but only a Cloudflare rate-limiting rule can cap requests from the whole internet.
    - On GitHub, Settings → Code security: turn on Dependabot alerts and secret scanning (free for public repositories).
    - Use two-factor sign-in on the Cloudflare and GitHub accounts: a push to the production branch deploys the site.
-6. **Optional tidy-ups:**
+6. **Two claude.ai updates were blocked on 7 December** (that session could no longer reach the owner's artifacts):
+   - Republish the "Qubool" design-system artifact (link in `CLAUDE.md`) with `components/bundle.js`, `personalisation.md`, `design-system.json` and `components/GuestTable/README.md`. The published copy's `design-system.json` is probably invalid JSON from the 23 November security change; the repository's is fixed.
+   - Add to Kaif's guide: pick **Invite: Work or Friends** before pressing Add; it goes back to Work after every Add, and a guest's invite can't be changed later (before the link is sent, Remove and add them again, which makes a new link). Friends get the plain invite, so the colleagues' tricks section is for Work guests only.
+7. **Optional tidy-ups:**
    - Merge this branch into `main`, then set the production branch back to `main` in Cloudflare (Worker, Settings, Build). `main` still holds the old Angular app.
    - Make the GitHub repo private. Nothing secret is in it, but guests' colleagues are engineers.
    - Delete the retired claude.ai invite and host-console artifacts (ids in `CLAUDE.md`) once the owner agrees.
@@ -50,7 +53,7 @@ cd typingSpeedProject
 git checkout claude/review-analysis-mx2n3q
 npm install
 npm run test:setup        # downloads Chromium and WebKit for the tests, once
-npm test                  # about 280 checks against a local Worker; nothing touches Cloudflare
+npm test                  # about 400 checks against a local Worker; nothing touches Cloudflare
 npm run test:browsers     # every page at every screen size in Google Chrome and WebKit
 ```
 
