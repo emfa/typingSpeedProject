@@ -10,7 +10,7 @@ The owner is the groom's sibling. They and Kaif are the two hosts.
 | --- | --- |
 | Site | **https://kaifwedsjabeen.in**, served by the Cloudflare Worker `kaif-jabeen` (custom domain attached by deploy; `www` redirects to the bare domain) |
 | Deploys | Cloudflare Workers Builds, connected to this GitHub repo. **Production branch: `claude/review-analysis-mx2n3q`**. A push to it builds and deploys in about a minute (`npm run build`, then `npm run deploy`, which applies D1 migrations, then deploys) |
-| Database | D1 `kaif-jabeen` (id in `wrangler.jsonc`). Migration `0001_init.sql` is applied |
+| Database | D1 `kaif-jabeen` (id in `wrangler.jsonc`). Migrations `0001_init.sql` and `0002_guest_profile.sql` (7 December 2026) are applied |
 | Secrets | `HOST_LOGINS` (the owner and Kaif, a passphrase each) and `SESSION_SECRET` are set on the Worker in the Cloudflare dashboard. They are not in this repo and must never be |
 | Guests | 39 of Kaif's guests imported on 18 November with their P.S. line numbers kept. None from Jabeen yet |
 | Guide for Kaif | A Claude doc, "kaifwedsjabeen.in: how the invite works", in the owner's claude.ai account. Update it when behaviour changes |
@@ -23,7 +23,7 @@ The owner is the groom's sibling. They and Kaif are the two hosts.
 - **Host sessions end after 5 idle minutes** (`HOST_IDLE_SECONDS`, default 300) **and when the browser closes**. The console's 30-second refresh does not count as activity.
 - **Up to 4 seats per reply**, veg / non-veg as plate counts.
 - **"Qubool hai, I'm in"** is the yes. The agreed fallback, if the family prefers, is "Yes, I'm in".
-- **Two invite types** (December 2026), chosen in the console when a guest is added and never changed afterwards. **Work** is the original invite for Kaif's colleagues: the terminal, the P1-bridge-call paragraph and the engineering P.S. lines. **Friends** is plain: no terminal, the paragraph "I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.", a P.S. from Jabeen's warm lines (never the "agenda" one), and a plain "Your reply: …" line after replying. Every guest added before this is Work. Migration `0002_guest_profile.sql` adds the `profile` column. **Once Friends guests exist, never revert past this change**: their invites would turn into the Work invite.
+- **Two invite types** (December 2026), chosen in the console when a guest is added and never changed afterwards. **Work** is the original invite for Kaif's colleagues: the terminal, the P1-bridge-call paragraph and the engineering P.S. lines. **Friends** is plain: no terminal, the paragraph "I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.", a P.S. from Jabeen's warm lines (never the "agenda" one), and a plain "Your reply: …" line after replying. Every guest added before this is Work. Migration `0002_guest_profile.sql` adds the `profile` column. **Once Friends guests exist, never revert past this change** (a git revert, or Cloudflare's Worker → Deployments → Rollback to an older version): their invites would turn into the Work invite.
 - **"Invite not found" is plain for every visitor** (no terminal), since a friend with a cut-off link lands there too.
 
 ## Open items
