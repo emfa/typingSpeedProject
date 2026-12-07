@@ -12,8 +12,10 @@
   if (!D || !D.code) return;
   var EVENT = D.event || {}, MAX_SEATS = D.maxSeats || 4, HOST = D.host || location.host;
   var SENDERS = Q.senders;
-  // The plain invite (the server sends it without the terminal): plain words, no command lines.
+  // The plain invite: the terminal as on every invite, and plain words everywhere else (no command lines under the form).
   var PLAIN = !!D.plain;
+  // When this guest's day starts, as the server decided it.
+  var STARTS = D.starts || EVENT.reception;
 
   /* ---------- dates ---------- */
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -35,11 +37,11 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function googleCalendar() {
     var p = dateParts(), dates;
-    if (EVENT.reception) {
-      // India has no daylight saving: IST is UTC+5:30 all year.
-      var t = EVENT.reception.split(':'), start = Date.UTC(p.y, p.m - 1, p.d, +t[0], +t[1]) - 330 * 60000;
+    if (STARTS) {
+      // India has no daylight saving: IST is UTC+5:30 all year. It ends three hours after the reception starts, covering lunch.
+      var at = function (hm) { var t = hm.split(':'); return Date.UTC(p.y, p.m - 1, p.d, +t[0], +t[1]) - 330 * 60000; };
       var f = function (ms) { var d = new Date(ms); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; };
-      dates = f(start) + '/' + f(start + 3 * 3600000);
+      dates = f(at(STARTS)) + '/' + f(at(EVENT.reception || STARTS) + 3 * 3600000);
     } else {
       var next = new Date(Date.UTC(p.y, p.m - 1, p.d + 1));
       dates = p.y + pad(p.m) + pad(p.d) + '/' + next.getUTCFullYear() + pad(next.getUTCMonth() + 1) + pad(next.getUTCDate());
@@ -50,7 +52,7 @@
 
   function renderEvent() {
     var when = prettyDate();
-    if (when && EVENT.reception) when += ' · ' + prettyTime(EVENT.reception);
+    if (when && STARTS) when += ' · ' + prettyTime(STARTS);
     $('when').textContent = when || 'To be announced';
     var where = $('where');
     where.textContent = '';
@@ -94,7 +96,7 @@
     $('sign').textContent = '— ' + g.sender;
     $('ps').textContent = 'P.S. ' + g.quip;
     $('ask').textContent = 'Will you be there, ' + g.first + '?';
-    if (!PLAIN) $('host').textContent = g.user + '@' + HOST;
+    $('host').textContent = g.user + '@' + HOST;
     $('foot').textContent = PLAIN ? 'The lattice on your card is drawn from your name. Nobody else has this one.' : 'Invite ' + g.sha + '. The lattice on your card is drawn from your name: tiling ' + g.jaali.label + ', contact angle ' + g.jaali.theta.toFixed(1) + '°. Nobody else has this one.';
     render();
   }
@@ -136,7 +138,7 @@
     out.scrollTop = out.scrollHeight;
     drawCard();
   }
-  // The lattice draws itself once: when the terminal finishes, or on load for the plain invite.
+  // The lattice draws itself once, when the terminal finishes.
   function drawCard() {
     var card = $('card'); card.classList.remove('draw'); void card.offsetWidth; card.classList.add('draw'); setTimeout(function () { card.classList.remove('draw'); }, 2400);
   }
@@ -150,7 +152,7 @@
     out.style.minHeight = Math.min(out.scrollHeight - (cs.boxSizing === 'border-box' ? 0 : parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)), parseFloat(cs.maxHeight) || 1e4) + 'px';
     run = Q.type(out, lines, { instant: !!instant, onDone: booted });
   }
-  if (!PLAIN) $('skip').addEventListener('click', function () { boot(true); });
+  $('skip').addEventListener('click', function () { boot(true); });
 
   function describeReply(r) {
     return r.coming === 'yes' ? 'qubool hai, ' + r.seats + (r.seats === 1 ? ' seat' : ' seats') + ' (' + r.veg + ' veg, ' + r.nonveg + ' non-veg)' : 'regrets';
@@ -182,7 +184,7 @@
       else if (f === 'note.txt') print(guest.note || guest.quip);
       else if (f === 'schedule.txt') {
         var at = function (t, none) { return ((t ? prettyTime(t) : none) + '        ').slice(0, 8); };
-        print(at(EVENT.nikah, 'Morning') + '  nikah       family only');
+        print(at(EVENT.nikah, 'Morning') + '  nikah       ' + $('nikah-tag').textContent.toLowerCase());
         print(at(EVENT.reception, 'TBA') + '  reception   you are invited');
         print(at(EVENT.lunch, 'TBA') + '  lunch       you are invited');
         if (EVENT.date) print(prettyDate(), 'q-out');
@@ -193,7 +195,7 @@
     date: function () {
       if (!EVENT.date) return print('To be announced.', 'q-out');
       var n = daysToGo();
-      print(prettyDate() + (EVENT.reception ? ', ' + prettyTime(EVENT.reception) : ''));
+      print(prettyDate() + (STARTS ? ', ' + prettyTime(STARTS) : ''));
       print(n > 1 ? n + ' days to go.' : n === 1 ? 'Tomorrow.' : n === 0 ? 'Today. Where are you?' : 'It has happened. Thank you for being part of it.', 'q-out');
     },
     maps: function () { print(EVENT.venue || 'The venue is on the map.'); print(EVENT.maps ? 'Use the Open in Maps button under the schedule.' : 'To be announced.', 'q-out'); },
@@ -232,7 +234,7 @@
     git: function (a) {
       if (a[0] !== 'log') return print('git: only log works here. The history is not up for rebase.', 'q-out');
       print('commit ' + Q.sha('reception') + ' (HEAD -> main)');   print('    feat: reception, with lunch', 'q-out');
-      print('commit ' + Q.sha('nikah'));                           print('    feat: nikah (family only)', 'q-out');
+      print('commit ' + Q.sha('nikah'));                           print('    feat: nikah (' + $('nikah-tag').textContent.toLowerCase() + ')', 'q-out');
       print('commit ' + Q.sha('init'));                            print('    init: two families, one main branch', 'q-out');
     },
     curl: function () {
@@ -244,7 +246,7 @@
     clear: function () { out.textContent = ''; }
   };
 
-  if (!PLAIN) shell.addEventListener('submit', function (e) {
+  shell.addEventListener('submit', function (e) {
     e.preventDefault();
     var raw = cmd.value.trim(); cmd.value = '';
     if (!raw) return;
@@ -408,7 +410,7 @@
     syncInputs();
     applyGuest();
     if (saved) showDone(true);
-    if (PLAIN) drawCard(); else boot(false);
+    boot(false);
   }
   renderEvent();
   start();

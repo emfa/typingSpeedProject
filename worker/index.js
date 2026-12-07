@@ -81,7 +81,7 @@ async function route(request, env, ctx) {
   m = /^\/([a-z0-9-]+)(\/rsvp|\/invite\.ics)?\/?$/.exec(path);
   const guest = m && CODE.test(m[1]) ? await getGuest(env, m[1]) : null;
   if (guest) {
-    if (m[2] === '/invite.ics' && method === 'GET') return ics(await getEvent(env), `${url.origin}/${guest.code}`);
+    if (m[2] === '/invite.ics' && method === 'GET') return ics(await getEvent(env), `${url.origin}/${guest.code}`, guest);
     if (m[2] === '/rsvp' && method === 'POST') return curlRsvp(env, request, url, guest);
     if (!m[2] && method === 'GET') {
       countOpen(env, ctx, request, guest.code);
@@ -101,8 +101,8 @@ async function route(request, env, ctx) {
   return notFoundPage(url);
 }
 
-function ics(event, link) {
-  return new Response(calendarFile(event, link), {
+function ics(event, link, guest) {
+  return new Response(calendarFile(event, link, guest), {
     headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="kaif-jabeen-reception.ics"', 'cache-control': 'no-store' },
   });
 }

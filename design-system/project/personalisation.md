@@ -11,14 +11,14 @@ The host writes one record per guest before sending anything.
 | `name` | Priya Nair | the greeting, the lattice, the invite hash, the link |
 | `from` | k | who invited them: `k` for Kaif, `j` for Jabeen |
 | `line` | 3 | which one-liner closes the card, by position in the guest's pool (`Qubool.linePool`). Assigned once, when the guest is added, by `Qubool.nextLine` so lines spread evenly |
-| `profile` | work | the invite type, fixed when the guest is added: `work` (the terminal and the engineering lines) or `friends` (plain: no terminal, Jabeen's warm lines minus the "agenda" one) |
+| `profile` | work | the invite type, fixed when the guest is added: `work` (the terminal and the engineering lines) or `friends` (the terminal too, with its own paragraph, Jabeen's warm lines minus the "agenda" one, and the nikah open to them) |
 | `note` | You reviewed my worst pull requests without judgment. | optional; a personal line in the host's own words. The card leaves the space out when there is none |
 
 `Qubool.guest(record)` returns everything derived from it: `first`, `sender`, `sha`, `quip`, and the lattice settings. Its `slug` is the guest's code, passed through from the record: the Worker mints codes, the design system never does.
 
 ## What each guest sees that nobody else does
 
-- **Their name** in the card's greeting, and in the terminal login for Work guests.
+- **Their name** in the card's greeting, and in the terminal login.
 - **Their lattice** in the arch of the card, drawn from their name.
 - **Their invite hash**, seven characters, on the card under When and Where.
 - **Their note**, when the host has written one. This is the part people remember; even one sentence is worth it.

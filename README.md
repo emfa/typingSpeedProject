@@ -77,7 +77,7 @@ Before sending links, open one in a private window, and paste one into a WhatsAp
 
 ## Day to day, in the console
 
-- **Add a guest:** type their name, choose Kaif or Jabeen, choose the **Invite**: **Work** (the original, for colleagues) or **Friends** (plain, no office jokes), then **Add**. The choice goes back to Work after every Add, and a guest's invite can't be changed afterwards. Copy their link or the ready-made message, send it, and tick **Sent**.
+- **Add a guest:** type their name, choose Kaif or Jabeen, choose the **Invite**: **Work** (the original, for colleagues) or **Friends** (the same terminal, a warmer paragraph, no office jokes, and the nikah open to them), then **Add**. The choice goes back to Work after every Add, and a guest's invite can't be changed afterwards. Copy their link or the ready-made message, send it, and tick **Sent**.
 - **Personal note:** use **Add note** on their row. It shows on their card and in their terminal, and nowhere else. This is the part people remember.
 - **Replies:** they appear as they arrive, and the page refreshes every 30 seconds. The totals at the top are what the caterer needs.
 - **Export CSV:** downloads every guest and reply.

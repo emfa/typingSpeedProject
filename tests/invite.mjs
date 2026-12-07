@@ -124,7 +124,7 @@ export async function run(base) {
     await ctx.close();
     await host.del('/api/host/guests/' + hard.code);   // keeps the console's screenshots as they were
 
-    /* 5c. The Friends invite: no terminal, plain words, and the reply form still works */
+    /* 5c. The Friends invite: the terminal, its own words, an open nikah, and the reply form still works */
     const fr = (await host.post('/api/host/guests', { entries: [{ name: 'Sameer Sample', from: 'k', profile: 'friends' }, { name: 'Zoya Sample', from: 'j', profile: 'friends' }] })).data.added;
     const [sameer, zoya] = fr;
     const openPlain = async (path, opts = {}) => {
@@ -133,24 +133,30 @@ export async function run(base) {
       pg.on('pageerror', (e) => errors.push(path + ': ' + e.message));
       await pg.goto(base + path);
       await pg.waitForFunction(() => { const g = document.getElementById('greet').textContent; return /^Hey .+,$/.test(g) && g !== 'Hey there,' && (!document.getElementById('form').hidden || !document.getElementById('done').hidden); }, null, { timeout: 10000 });
+      await pg.waitForSelector('#shell:not([hidden])', { timeout: 20000 });
       return { p: pg, ctx: c };
     };
     const nine = (pg) => pg.evaluate(() => [0, 1, 3, 4, 5, 6, 7, 8, 9].map((i) => Qubool.lines.j[i]));
     ({ p, ctx } = await openPlain('/' + sameer.code, { phone: true }));
-    t.ok(await p.locator('.q-term, #out, #echo').count() === 0, 'a Friends page has no terminal and no command line');
-    t.ok((await p.locator('#greet').innerText()) === 'Hey Sameer,' && (await p.locator('#invite-text').innerText()).startsWith('I am getting married.'), 'Friends: greeting and plain paragraph');
+    t.ok(await p.locator('.q-term').count() === 1 && await p.locator('#echo').count() === 0 && (await p.locator('#out').innerText()).includes('Assalamu alaikum, Sameer.'), 'a Friends page has the terminal, and no command line under the form');
+    t.ok((await p.locator('#greet').innerText()) === 'Hey Sameer,' && (await p.locator('#invite-text').innerText()).startsWith('Happy to share some special news with you all') && (await p.locator('#invite-text').innerText()).includes('💍\n\nWith the blessings of Allah'), 'Friends: greeting, and the paragraph in two parts', await p.locator('#invite-text').innerText());
+    const nikahRow = await p.evaluate(() => { const li = document.querySelector('.q-schedule li'); return { open: !li.hasAttribute('data-private'), tag: li.querySelector('.q-tag').textContent, on: li.querySelector('.q-tag').classList.contains('q-tag-on') }; });
+    t.ok(nikahRow.open && nikahRow.tag === 'You are invited' && nikahRow.on, 'Friends: the nikah says You are invited', nikahRow);
+    for (const c of ['cat schedule.txt', 'cat invite.txt', 'git log']) { await p.fill('#cmd', c); await p.press('#cmd', 'Enter'); }
+    const frOut = await p.locator('#out').innerText();
+    t.ok(frOut.includes('nikah       you are invited') && frOut.includes('feat: nikah (you are invited)') && frOut.includes('With the blessings of Allah') && !/family only|P1 bridge/i.test(frOut), 'Friends: the terminal answers with the open nikah and the Friends paragraph', frOut.slice(-700));
     t.ok((await nine(p)).includes((await p.locator('#ps').innerText()).slice(5)) && (await p.locator('#foot').innerText()) === 'The lattice on your card is drawn from your name. Nobody else has this one.', 'Friends: an allowed P.S. and the plain footer', [await p.locator('#ps').innerText(), await p.locator('#foot').innerText()]);
     await p.locator('label:has(#coming-yes)').click(); await p.click('#seats-more'); await p.click('#veg-more');
     await p.click('#send'); await p.waitForSelector('#done:not([hidden])');
     const plainSaved = 'Your reply: coming, 2 seats (1 veg, 1 non-veg).';
     t.ok((await p.locator('#receipt').innerText()) === plainSaved, 'a Friends reply is confirmed in plain words', await p.locator('#receipt').innerText());
     await p.reload(); await p.waitForSelector('#done:not([hidden])');
-    t.ok((await p.locator('#receipt').innerText()) === plainSaved && await p.locator('.q-term').count() === 0, 'reopening a Friends invite shows the plain reply, still with no terminal', await p.locator('#receipt').innerText());
+    t.ok((await p.locator('#receipt').innerText()) === plainSaved, 'reopening a Friends invite shows the plain reply', await p.locator('#receipt').innerText());
     await ctx.close();
     ({ p, ctx } = await openPlain('/' + zoya.code));
-    t.ok((await p.locator('#sign').innerText()) === '— Jabeen' && (await p.locator('#invite-text').innerText()).startsWith('I am getting married.') && (await nine(p)).includes((await p.locator('#ps').innerText()).slice(5)), 'Jabeen’s Friends guest: plain paragraph, signed by Jabeen, an allowed P.S.');
-    await p.locator('label:has(#coming-no)').click(); await p.click('#send'); await p.waitForSelector('#done:not([hidden])');
-    t.ok((await p.locator('#receipt').innerText()) === 'Your reply: can’t make it.', 'Friends regrets are confirmed in plain words', await p.locator('#receipt').innerText());
+    t.ok((await p.locator('#sign').innerText()) === '— Jabeen' && (await p.locator('#invite-text').innerText()).startsWith('Happy to share some special news') && (await nine(p)).includes((await p.locator('#ps').innerText()).slice(5)), 'Jabeen’s Friends guest: plain paragraph, signed by Jabeen, an allowed P.S.');
+    await p.fill('#cmd', 'rsvp --regrets'); await p.press('#cmd', 'Enter'); await p.waitForSelector('#done:not([hidden])');
+    t.ok((await p.locator('#receipt').innerText()) === 'Your reply: can’t make it.', 'Friends regrets sent from the terminal are confirmed in plain words', await p.locator('#receipt').innerText());
     await p.click('#edit'); await p.locator('label:has(#coming-yes)').click(); await p.locator('label:has(#meal-veg)').click();
     await p.click('#send'); await p.waitForFunction(() => !document.getElementById('done').hidden && /seat/.test(document.getElementById('receipt').textContent));
     t.ok((await p.locator('#receipt').innerText()) === 'Your reply: coming, 1 seat (1 veg, 0 non-veg).', 'one seat is said in the singular', await p.locator('#receipt').innerText());
@@ -193,6 +199,13 @@ export async function run(base) {
     t.ok((await p.getAttribute('#cal-google', 'href')).includes('dates=20261226T070000Z/20261226T100000Z') && (await p.getAttribute('#cal-ics', 'href')) === '/' + sneha.code + '/invite.ics', 'calendar choices: a timed Google event and the .ics file');
     await p.screenshot({ path: OUT + '/invite-timed-phone-light.png', fullPage: true });
     await ctx.close();
+    const [early] = (await host.post('/api/host/guests', { entries: [{ name: 'Early Sample', from: 'k', profile: 'friends' }] })).data.added;
+    ({ p, ctx } = await open('/' + early.code, { phone: true }));
+    t.ok((await p.locator('#when').innerText()) === 'Sat 26 Dec 2026 · 10:00 AM' && (await p.getAttribute('#cal-google', 'href')).includes('dates=20261226T043000Z/20261226T100000Z'), 'a Friends card and Google event start at the nikah (10:00)', await p.locator('#when').innerText());
+    await p.fill('#cmd', 'date'); await p.press('#cmd', 'Enter');
+    t.ok((await p.locator('#out').innerText()).includes('Sat 26 Dec 2026, 10:00 AM'), 'and so does the terminal’s date');
+    await ctx.close();
+    await host.del('/api/host/guests/' + early.code);
 
     /* 10. Replies closed */
     await host.put('/api/host/settings', { repliesOpen: false });

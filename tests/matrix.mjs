@@ -105,12 +105,15 @@ export async function run(base, { engine = 'chromium' } = {}) {
         t.ok(await page.evaluate(noSideScroll), `${at} replied: no sideways scroll`);
         await shot('replied');
 
-        /* 2b. The Friends invite, fresh and replied: no terminal, plain words */
+        /* 2b. The Friends invite, fresh and replied: the terminal, its own words */
         await page.goto(base + '/' + friendFresh.code);
-        await page.waitForFunction(() => /^Hey .+,$/.test(document.getElementById('greet').textContent) && document.getElementById('greet').textContent !== 'Hey there,');
-        t.ok(await page.locator('.q-term').count() === 0 && await page.evaluate(noSideScroll), `${at} friends: no terminal, no sideways scroll`);
+        if (await page.locator('#skip').isVisible()) await page.click('#skip');
+        await page.waitForSelector('#shell:not([hidden])');
+        t.ok(await page.locator('.q-term').count() === 1 && await page.locator('#echo').count() === 0 && await page.evaluate(noSideScroll), `${at} friends: the terminal, no command line under the form, no sideways scroll`);
         await shot('friends');
         await page.goto(base + '/' + friendReplied.code);
+        if (await page.locator('#skip').isVisible()) await page.click('#skip');
+        await page.waitForSelector('#shell:not([hidden])');
         await page.waitForSelector('#done:not([hidden])');
         const frec = await page.evaluate(() => { const r = document.getElementById('receipt'); return { text: r.textContent, spans: r.querySelectorAll('.nw').length }; });
         t.ok(frec.text === 'Your reply: coming, 3 seats (1 veg, 2 non-veg).' && !frec.spans && await page.evaluate(noSideScroll), `${at} friends replied: the reply in plain words, no sideways scroll`, frec);

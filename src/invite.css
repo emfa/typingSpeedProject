@@ -32,6 +32,7 @@ body { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
 @media (prefers-reduced-motion: reduce) { .draw .q-jaali path { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; } }
 @media (max-width: 420px) { .q-names { font-size: 2.875rem; line-height: 3.125rem; } .q-schedule li { grid-template-columns: 4.5rem 1fr; } .q-schedule .q-tag { grid-column: 2; justify-self: start; } }
 .q-prose #greet { display: block; }   /* "Hey Arjun," on its own line, as a letter opens */
+.q-prose #invite-text { white-space: pre-line; }   /* a blank line in the text is a paragraph break */
 /* The venue (or "See it on the map") opens the map; the bracketed hint stays quiet and un-underlined. */
 .maplink { color: var(--brass); text-decoration: none; }
 .maplink > span:first-child { text-decoration: underline; text-underline-offset: 3px; }

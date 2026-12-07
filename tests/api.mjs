@@ -2,6 +2,9 @@
 import { client, checker, LOGINS } from './server.mjs';
 import { Q } from '../worker/qubool.js';
 
+// The Friends invite's paragraph, as the owner wrote it (7 December 2026).
+const FRIENDS_TEXT = 'Happy to share some special news with you all — I’m getting married! 💍\n\nWith the blessings of Allah and our families, I’m beginning a new chapter of my life. It would mean a lot to have all of you join us and be part of my special day.';
+
 export async function run(base) {
   const t = checker('API');
   const host = client(base), anon = client(base);
@@ -48,18 +51,20 @@ export async function run(base) {
   t.ok(r.status === 400 && r.data.error === 'profile_fixed' && after?.profile === 'friends' && !after?.sentAt, 'a profile can never be changed, and nothing else in that request is applied', [r.status, r.data, after?.sentAt]);
   const csvText = (await host.get('/api/host/export.csv')).data;
   t.ok(String(csvText).split('\r\n')[0].endsWith(',note,invite') && String(csvText).includes(',friends\r\n'), 'the CSV ends with the invite column');
-  // The Friends page is built on the server: no terminal, no command line, no work wording in what is sent
+  // The Friends page is built on the server: the terminal, the Friends paragraph, an open nikah, and no work wording in what is sent
   const raw = String((await anon.get('/' + friend?.code)).data);
-  t.ok(!/<section class="q-term"|id="said"|id="echo"|id="cmd"|P1 bridge/.test(raw) && raw.includes('<span id="invite-text">I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.</span>'), 'the served Friends page has no terminal, no work wording and the plain paragraph');
+  t.ok(raw.includes('<section class="q-term"') && !/id="echo"|P1 bridge/.test(raw) && raw.includes('<span id="invite-text">' + FRIENDS_TEXT + '</span>'), 'the served Friends page has the terminal, the Friends paragraph and no work wording');
+  t.ok(!raw.includes('<li data-private>') && !/family only/i.test(raw) && (raw.match(/>You are invited</g) || []).length === 3, 'Friends: the nikah is open, like the reception and lunch');
   t.ok(raw.includes('"plain":true') && !/profile|friends/i.test(raw.replace(/<script[\s\S]*?<\/script>/g, '')), 'the page names no profile outside its data');
   const rawWork = String((await anon.get('/' + oldTab?.code)).data);
   t.ok(rawWork.includes('q-term') && rawWork.includes('P1 bridge') && !rawWork.includes('"plain"'), 'a Work page is served as before');
+  t.ok(/<li data-private>[\s\S]*?<span class="q-tag" id="nikah-tag">Family only<\/span>/.test(rawWork) && (rawWork.match(/you are invited/gi) || []).length === 4, 'a Work page keeps the nikah family only, and nothing in its source (scripts included) says otherwise', (rawWork.match(/.{0,60}you are invited.{0,20}/gi) || []));
   // Guests are invited to read the source: what is shipped (scripts included) never names who gets which invite
   const audience = /non-work|Friends|\bWork\b|work guests|meeting joke/;
   t.ok(![rawWork, raw].some((x) => audience.test(x)), 'no page names an audience in its source', [rawWork.match(audience)?.[0], raw.match(audience)?.[0]]);
   const curl = await fetch(base + '/' + friend?.code + '?plain', { headers: { 'user-agent': 'curl/8.5.0' } }).then((x) => x.text());
   const ps = /P\.S\. (.+)/.exec(curl)?.[1];
-  t.ok(curl.includes('I am getting married.') && !curl.includes('P1 bridge') && [0, 1, 3, 4, 5, 6, 7, 8, 9].map((i) => Q.lines.j[i]).includes(ps) && curl.split('\n').filter((l) => /married|nikah|reception after|hungry/.test(l)).every((l) => l.length <= 78), 'curl gives the plain paragraph, wrapped within 78 columns, and an allowed P.S.', curl.slice(0, 600));
+  t.ok(curl.includes('  Happy to share some special news') && curl.includes('married! 💍\n\n  With the blessings') && !curl.includes('P1 bridge') && [0, 1, 3, 4, 5, 6, 7, 8, 9].map((i) => Q.lines.j[i]).includes(ps) && curl.split('\n').filter((l) => /married|blessings|chapter|special day/.test(l)).every((l) => l.length <= 78), 'curl gives the Friends paragraph in two parts, wrapped within 78 columns, and an allowed P.S.', curl.slice(0, 900));
   for (const g of [friend, oldTab, importTwo]) if (g) await host.del('/api/host/guests/' + g.code);
 
   // The guest page and the preview tags
@@ -145,6 +150,14 @@ export async function run(base) {
   t.ok(r.status === 200, 'the day can be saved', r.data);
   r = await anon.get('/' + priya.code + '/invite.ics');
   t.ok(r.data.includes('DTSTART:20261226T070000Z') && r.data.includes('DTEND:20261226T100000Z'), 'with a reception time, the calendar event is 12:30 to 3:30 PM IST', r.data.split('\r\n').filter((l) => l.startsWith('DT')));
+  // A Friends guest is invited to the nikah too: their page, curl and calendar start at it
+  const [early] = (await host.post('/api/host/guests', { entries: [{ name: 'Early Friend', from: 'k', profile: 'friends' }] })).data.added;
+  const icsF = String((await anon.get('/' + early.code + '/invite.ics')).data).replace(/\r\n /g, '');
+  const curlF = await fetch(base + '/' + early.code + '?plain', { headers: { 'user-agent': 'curl/8.5.0' } }).then((x) => x.text());
+  t.ok(icsF.includes('DTSTART:20261226T043000Z') && icsF.includes('DTEND:20261226T100000Z') && icsF.includes('DESCRIPTION:Nikah\\, reception and lunch.') && !/family only/i.test(icsF), 'a Friends guest’s calendar runs from the nikah (10:00) to 3:30 PM IST, and says nothing of family only', icsF.split('\r\n').filter((l) => /^(DT|DESC)/.test(l)));
+  t.ok(curlF.includes('Sat 26 Dec 2026 · 10:00 AM') && String((await anon.get('/' + early.code)).data).includes('"starts":"10:00"') && String((await anon.get('/' + priya.code)).data).includes('"starts":"12:30"'), 'Friends start at the nikah in curl and on the page; Work guests at the reception');
+  t.ok(String((await anon.get('/' + priya.code + '/invite.ics')).data).replace(/\r\n /g, '').includes('The nikah in the morning is family only.'), 'a Work guest’s calendar still says the nikah is family only');
+  await host.del('/api/host/guests/' + early.code);
   t.ok((await host.put('/api/host/settings', { event: { date: '2026-12-26', reception: '25:00' } })).data.error === 'bad_time', 'a bad time is refused');
   t.ok((await host.put('/api/host/settings', { event: { date: '2026-12-26', maps: 'javascript:alert(1)' } })).data.error === 'bad_map_link', 'a map link must be https');
   t.ok((await host.put('/api/host/settings', { event: { date: '2026-02-31' } })).data.error === 'bad_date', 'a day that does not exist (31 February) is refused');

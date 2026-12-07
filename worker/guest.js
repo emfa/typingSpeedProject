@@ -54,9 +54,12 @@ function head({ title, description, image, url }) {
     '<meta name="twitter:card" content="summary_large_image">',
   ].join('\n');
 }
-// The Friends invite (guests stored with profile 'friends'): plain wording, no terminal, no office jokes.
-export const PLAIN_INVITE = 'I am getting married. The nikah is a small family gathering in the morning; the reception after it is where I want my people. Come hungry.';
+// The Friends invite (guests stored with profile 'friends'): the same terminal, its own two-part paragraph,
+// no office jokes, and the nikah open to them. The owner's words (7 December 2026); the blank line splits the parts.
+export const PLAIN_INVITE = 'Happy to share some special news with you all — I’m getting married! 💍\n\nWith the blessings of Allah and our families, I’m beginning a new chapter of my life. It would mean a lot to have all of you join us and be part of my special day.';
 const isFriends = (guest) => guest.profile === 'friends';
+// When a guest's day starts: the nikah for Friends (when its time is set), otherwise the reception.
+const startsAt = (event, guest) => (isFriends(guest) && event.nikah) || event.reception;
 // Splits text on spaces into lines of at most `width` characters.
 export function wrapText(text, width) {
   const lines = [];
@@ -69,11 +72,12 @@ export function wrapText(text, width) {
 }
 
 const fill = (data, headTags, friends) => {
-  // A Friends page is plain from its first byte: the terminal and the command line are cut and the plain paragraph written in.
+  // A Friends page is decided here, so a Work page's source never hints at it: the command line under the form is cut,
+  // the Friends paragraph written in, and the nikah row opened.
   const page = !friends ? inviteHtml : inviteHtml
-    .replace(/<!--TERM-->[\s\S]*?<!--\/TERM-->/, () => '')
     .replace(/<!--ECHO-->[\s\S]*?<!--\/ECHO-->/, () => '')
-    .replace(/(<span id="invite-text">)[^<]*(<\/span>)/, (_, open, close) => open + escapeHtml(PLAIN_INVITE) + close);
+    .replace(/(<span id="invite-text">)[^<]*(<\/span>)/, (_, open, close) => open + escapeHtml(PLAIN_INVITE) + close)
+    .replace(/<li data-private>([\s\S]*?)<span class="q-tag" id="nikah-tag">Family only<\/span>/, (_, row) => '<li>' + row + '<span class="q-tag q-tag-on" id="nikah-tag">You are invited</span>');
   return page.replace('<!--HEAD-->', () => headTags).replace('/*DATA*/null', () => scriptJson(data));
 };
 
@@ -90,7 +94,7 @@ export async function guestPage(env, url, guest, { status = 200 } = {}) {
   ]);
   const data = {
     mode: 'guest', code: guest.code, name: guest.name, from: guest.sender, note: guest.note, line: guest.line,
-    rsvp: publicReply(replyRow), event, repliesOpen: open, maxSeats: MAX_SEATS, host: url.host,
+    rsvp: publicReply(replyRow), event, starts: startsAt(event, guest), repliesOpen: open, maxSeats: MAX_SEATS, host: url.host,
   };
   if (isFriends(guest)) data.plain = true;   // a neutral name: the page never says "profile" or "friends"
 
@@ -145,7 +149,7 @@ export function asciiLattice(name, cols = 48, rows = 12) {
 export function terminalInvite({ url, guest, event, reply, color, open }) {
   const c = paint(color), gilt = (s) => c('38;5;222', s), brass = (s) => c('38;5;179', s), dim = (s) => c('38;5;245', s), green = (s) => c('38;5;114', s), bold = (s) => c('1', s);
   const first = Q.first(guest.name), sender = SENDERS[guest.sender];
-  const when = prettyDate(event.date) + (event.reception ? ' · ' + prettyTime(event.reception) : '');
+  const starts = startsAt(event, guest), when = prettyDate(event.date) + (starts ? ' · ' + prettyTime(starts) : '');
   const where = event.venue ? event.venue + (event.maps ? ' (map: ' + event.maps + ')' : '') : event.maps ? 'See it on the map: ' + event.maps : 'To be announced';
   const rsvpUrl = `${url.origin}/${guest.code}/rsvp`;
   const lines = [
@@ -160,7 +164,7 @@ export function terminalInvite({ url, guest, event, reply, color, open }) {
     bold('  KAIF & JABEEN'),
     '',
     `  Hey ${first},`,
-    ...(isFriends(guest) ? wrapText(PLAIN_INVITE, 74).map((l) => '  ' + l) : [
+    ...(isFriends(guest) ? PLAIN_INVITE.split('\n\n').flatMap((part, i) => [...(i ? [''] : []), ...wrapText(part, 74).map((l) => '  ' + l)]) : [
       '  Before we officially close out 2026, I’m spinning up one last P1 bridge',
       '  call—I’m getting married! Don’t worry, there’s no outage to fix, no logs',
       '  to dig through, and zero RCAs to write. Just mute your notifications, come',
@@ -225,20 +229,19 @@ function fold(line) {
 }
 const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-export function calendarFile(event, link) {
-  const p = parts(event.date);
+export function calendarFile(event, link, guest) {
+  const p = parts(event.date), from = startsAt(event, guest);
   let start, end;
-  if (event.reception) {
-    // India has no daylight saving: IST is UTC+5:30 all year. A three-hour block covers reception and lunch.
-    const [h, m] = event.reception.split(':').map(Number);
-    const t = Date.UTC(p.y, p.m - 1, p.d, h, m) - 330 * 60000;
-    start = `DTSTART:${stamp(t)}`; end = `DTEND:${stamp(t + 3 * 3600000)}`;
+  if (from) {
+    // India has no daylight saving: IST is UTC+5:30 all year. It ends three hours after the reception starts, covering lunch.
+    const at = (hm) => { const [h, m] = hm.split(':').map(Number); return Date.UTC(p.y, p.m - 1, p.d, h, m) - 330 * 60000; };
+    start = `DTSTART:${stamp(at(from))}`; end = `DTEND:${stamp(at(event.reception || from) + 3 * 3600000)}`;
   } else {
     const next = new Date(Date.UTC(p.y, p.m - 1, p.d + 1));
     start = `DTSTART;VALUE=DATE:${event.date.replace(/-/g, '')}`;
     end = `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, '')}`;
   }
-  const description = ['Reception and lunch. The nikah in the morning is family only.', event.maps ? 'Map: ' + event.maps : '', link ? 'Your invite: ' + link : ''].filter(Boolean).join('\n');
+  const description = [isFriends(guest) ? 'Nikah, reception and lunch.' : 'Reception and lunch. The nikah in the morning is family only.', event.maps ? 'Map: ' + event.maps : '', link ? 'Your invite: ' + link : ''].filter(Boolean).join('\n');
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Qubool//Kaif and Jabeen reception//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
